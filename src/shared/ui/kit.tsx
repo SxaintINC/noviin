@@ -642,6 +642,7 @@ export function PrimaryButton({
   disabled,
   loading,
   full,
+  style,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
@@ -649,6 +650,7 @@ export function PrimaryButton({
   disabled?: boolean;
   loading?: boolean;
   full?: boolean;
+  style?: React.CSSProperties;
 }) {
   return (
     <button
@@ -673,6 +675,7 @@ export function PrimaryButton({
         justifyContent: "center",
         gap: 9,
         transition: "transform 0.2s ease, opacity 0.2s ease",
+        ...style,
       }}
       onMouseEnter={(e) => {
         if (!disabled && !loading) e.currentTarget.style.transform = "translateY(-1px)";

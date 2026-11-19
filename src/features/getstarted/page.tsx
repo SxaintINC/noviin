@@ -1,343 +1,658 @@
-import React, { useState } from "react";
-import { EnvelopeSimple, Lock, User, UserCircle, Eye, EyeSlash } from "@phosphor-icons/react";
+import { useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, User, Users } from "@phosphor-icons/react";
 
-const Getstarted: React.FC = () => {
-  const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    username: "",
-    password: "",
-    agreeTerms: false,
-  });
+import {
+  AuthShell,
+  Card,
+  NoviinMark,
+  PrimaryButton,
+  C,
+  APP_NAME,
+} from "../../shared/ui/kit";
+import { setCurrentUser } from "../../shared/lib/session";
+import { postAuthDestination } from "../../shared/lib/onboarding-store";
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-  };
+type Step = "welcome" | "school" | "name" | "photo" | "done";
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Form submitted:", formData);
+const STEPS: { id: Step; label: string }[] = [
+  { id: "welcome", label: "Welcome" },
+  { id: "school", label: "School" },
+  { id: "name", label: "You" },
+  { id: "photo", label: "Photo" },
+];
+
+export default function Getstarted() {
+  const navigate = useNavigate();
+  const [step, setStep] = useState<Step>("welcome");
+  const [schoolName, setSchoolName] = useState("");
+  const [userName, setUserName] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  const currentIndex = STEPS.findIndex((s) => s.id === step);
+
+  const next = useCallback(() => {
+    const i = STEPS.findIndex((s) => s.id === step);
+    if (i < STEPS.length - 1) {
+      setStep(STEPS[i + 1].id);
+    }
+  }, [step]);
+
+  const back = useCallback(() => {
+    const i = STEPS.findIndex((s) => s.id === step);
+    if (i > 0) {
+      setStep(STEPS[i - 1].id);
+    }
+  }, [step]);
+
+  const finish = async () => {
+    setCreating(true);
+    try {
+      setCurrentUser({
+        name: userName,
+        email: "",
+        school: schoolName,
+        role: "Super Administrator",
+      });
+      await new Promise((r) => setTimeout(r, 600));
+      navigate(postAuthDestination(""), { replace: true });
+    } catch {
+      /* fall back to dashboard */
+      navigate("/home", { replace: true });
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50 flex items-center justify-center p-4 md:p-6 font-sans">
+    <AuthShell>
       <div
-        className="w-full max-w-[1400px] bg-white rounded-[32px] shadow-2xl overflow-hidden flex flex-col lg:flex-row"
+        className="getstarted-root"
         style={{
-          animation: "fadeInUp 0.6s ease-out",
+          minHeight: "100dvh",
+          background: "#F3F4F6",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
         }}
       >
-        <style>{`
-          @keyframes fadeInUp {
-            from {
-              opacity: 0;
-              transform: translateY(20px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-          @keyframes fadeInLeft {
-            from {
-              opacity: 0;
-              transform: translateX(-20px);
-            }
-            to {
-              opacity: 1;
-              transform: translateX(0);
-            }
-          }
-          @keyframes fadeInRight {
-            from {
-              opacity: 0;
-              transform: translateX(20px);
-            }
-            to {
-              opacity: 1;
-              transform: translateX(0);
-            }
-          }
-          @keyframes float {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-20px); }
-          }
-          @keyframes twinkle {
-            0%, 100% { opacity: 0.3; }
-            50% { opacity: 0.8; }
-          }
-        `}</style>
-
-        {/* LEFT PANEL - Hero Section */}
+        {/* Decorative glow behind the card */}
         <div
-          className="relative lg:w-[45%] bg-gradient-to-br from-purple-900 via-indigo-800 to-blue-900 p-8 md:p-10 flex flex-col justify-between overflow-hidden"
+          className="getstarted-glow"
           style={{
-            animation: "fadeInLeft 0.6s ease-out 0.1s both",
+            position: "absolute",
+            width: 560,
+            height: 560,
+            borderRadius: "50%",
+            background: "#DDE7DE",
+            filter: "blur(80px)",
+            top: "-120px",
+            left: "-120px",
+            opacity: 0.6,
+            pointerEvents: "none",
+          }}
+        />
+        <div
+          className="getstarted-glow"
+          style={{
+            position: "absolute",
+            width: 560,
+            height: 560,
+            borderRadius: "50%",
+            background: "#CDE8CA",
+            filter: "blur(80px)",
+            bottom: "-120px",
+            right: "-120px",
+            opacity: 0.6,
+            pointerEvents: "none",
+          }}
+        />
+
+        {/* ── CENTERED CARD ── */}
+        <Card
+          style={{
+            maxWidth: 960,
+            width: "92vw",
+            minHeight: 640,
+            background: C.white,
+            position: "relative",
+            overflow: "hidden",
+            boxShadow:
+              "0 24px 60px rgba(30, 35, 20, 0.10), 0 8px 24px rgba(30, 35, 20, 0.06)",
           }}
         >
-          {/* Animated stars/particles */}
-          <div className="absolute inset-0 overflow-hidden">
-            {[...Array(20)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute w-1 h-1 bg-white/30 rounded-full"
-                style={{
-                  left: Math.random() * 100 + "%",
-                  top: Math.random() * 100 + "%",
-                  animation: `twinkle ${3 + Math.random() * 4}s infinite ${Math.random() * 5}s`,
-                }}
-              />
-            ))}
-          </div>
-
-          {/* Logo */}
+          {/* Left: step content */}
           <div
-            className="relative z-10"
+            className="getstarted-pane"
             style={{
-              animation: "fadeInLeft 0.6s ease-out 0.2s both",
+              padding: "40px 48px 40px 40px",
+              flex: 1,
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
             }}
           >
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-purple-400 to-pink-400 rounded-xl flex items-center justify-center">
-                <span className="text-white font-bold text-lg">A</span>
-              </div>
-              <span className="text-white font-semibold text-xl tracking-tight">
-                Astro
-              </span>
-            </div>
-          </div>
-
-          {/* Main Content */}
-          <div className="relative z-10 flex-1 flex flex-col justify-center py-12">
-            <h1
-              className="text-white text-4xl md:text-5xl font-bold leading-tight mb-6"
+            {/* Progress dots */}
+            <div
               style={{
-                animation: "fadeInLeft 0.6s ease-out 0.3s both",
+                display: "flex",
+                gap: 6,
+                marginBottom: 32,
               }}
             >
-              Exploring new frontiers,
-              <br />
-              one step at a Time.
-            </h1>
+              {STEPS.map((s, i) => (
+                <div
+                  key={s.id}
+                  style={{
+                    width: i <= currentIndex ? 24 : 8,
+                    height: 8,
+                    borderRadius: 4,
+                    background:
+                      i <= currentIndex ? C.green : "#E7E5E0",
+                    flexShrink: 0,
+                    transition: "all 0.3s ease",
+                  }}
+                />
+              ))}
+            </div>
+
+            {/* Step content */}
+            {step === "welcome" && (
+              <WelcomeStep
+                agreeTerms={agreeTerms}
+                setAgreeTerms={setAgreeTerms}
+                onNext={next}
+              />
+            )}
+            {step === "school" && (
+              <SchoolStep
+                value={schoolName}
+                onChange={setSchoolName}
+                onBack={back}
+                onNext={() => {
+                  if (!schoolName.trim()) return;
+                  next();
+                }}
+                disabled={!schoolName.trim()}
+              />
+            )}
+            {step === "name" && (
+              <NameStep
+                value={userName}
+                onChange={setUserName}
+                onBack={back}
+                onNext={() => {
+                  if (!userName.trim()) return;
+                  next();
+                }}
+                disabled={!userName.trim()}
+              />
+            )}
+            {step === "photo" && (
+              <PhotoStep
+                photoUrl={photoUrl}
+                onChange={setPhotoUrl}
+                onBack={back}
+                onNext={finish}
+                creating={creating}
+              />
+            )}
           </div>
 
-          {/* Bottom Text */}
-          <p
-            className="relative z-10 text-white/60 text-sm font-medium"
+          {/* Right: workspace preview */}
+          <div
+            className="getstarted-preview"
             style={{
-              animation: "fadeInLeft 0.6s ease-out 0.4s both",
+              width: 320,
+              borderLeft: `1px solid ${C.lineSoft}`,
+              background: "#FAF9F5",
+              display: "flex",
+              flexDirection: "column",
             }}
           >
-            Beyond Earth's grasp
-          </p>
-
-          {/* Astronaut Illustration (Placeholder) */}
-          <div className="absolute bottom-0 right-0 w-64 h-64 opacity-20">
-            <img
-              src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop"
-              alt="Astronaut"
-              className="w-full h-full object-cover rounded-tl-3xl"
-            />
+            <div style={{ padding: "24px 28px 16px" }}>
+              <NoviinMark size={28} />
+              <div style={{ marginTop: 8, fontSize: 18, fontWeight: 700, color: C.ink, letterSpacing: "-0.4px" }}>
+                {schoolName || "Noviin"}
+              </div>
+              <div style={{ marginTop: 4, fontSize: 13, color: C.muted }}>
+                {userName || "Your new school workspace"}
+              </div>
+            </div>
+            <div style={{ padding: 0, flex: 1, overflow: "hidden", position: "relative" }}>
+              {/* Preview sidebar */}
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  padding: "14px 10px",
+                  gap: 8,
+                  fontSize: 13,
+                  color: "#6B6558",
+                  fontWeight: 500,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.ink, fontWeight: 600 }}>
+                  <Users size={14} />
+                  People
+                </div>
+                <div style={{ opacity: 0.6 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                    <div style={{ width: 10, height: 10, borderRadius: "50%", background: C.green }} />
+                    <span>darlingtonaj8 — you</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ opacity: 0.5 }}>&gt;</span>
+                    <span>Your teammate</span>
+                  </div>
+                </div>
+                <div style={{ marginTop: 10, borderTop: `1px solid ${C.lineSoft}`, paddingTop: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.ink, fontWeight: 600 }}>
+                    Channels
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+                    <span style={{ width: 12, height: 12, borderRadius: 2, background: "#E7E5E0" }} />
+                    <span style={{ opacity: 0.6 }}>General</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
+                    <span style={{ width: 12, height: 12, borderRadius: 2, background: "#E7E5E0" }} />
+                    <span style={{ opacity: 0.6 }}>Announcements</span>
+                  </div>
+                </div>
+              </div>
+              {/* Preview content area */}
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  background: "#FAF9F5",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#B0A99C",
+                  fontSize: 15,
+                  fontWeight: 500,
+                }}
+              >
+                Workspace preview
+              </div>
+            </div>
           </div>
-        </div>
+        </Card>
+      </div>
+    </AuthShell>
+  );
+}
 
-        {/* RIGHT PANEL - Signup Form */}
-        <div
-          className="lg:w-[55%] p-8 md:p-12 bg-white"
+// ── STEP: WELCOME ──
+function WelcomeStep({
+  agreeTerms,
+  setAgreeTerms,
+  onNext,
+}: {
+  agreeTerms: boolean;
+  setAgreeTerms: (v: boolean) => void;
+  onNext: () => void;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24, flex: 1 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          marginBottom: 8,
+        }}
+      >
+        <NoviinMark size={40} />
+        <span style={{ fontSize: 34, fontWeight: 800, color: C.ink, letterSpacing: "-1px", lineHeight: 1.1 }}>
+          Create your school
+        </span>
+      </div>
+      <p style={{ fontSize: 17, color: C.muted, lineHeight: 1.6, margin: 0 }}>
+        Set up {APP_NAME} for your school — name your workspace, add your
+        details, and you&rsquo;re ready to go.
+      </p>
+      <div style={{ marginTop: 28 }}>
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", fontSize: 15, color: C.ink, fontWeight: 500, lineHeight: 1.6 }}>
+          <input
+            type="checkbox"
+            checked={agreeTerms}
+            onChange={(e) => setAgreeTerms(e.target.checked)}
+            style={{
+              width: 18,
+              height: 18,
+              accentColor: C.green,
+              marginTop: 2,
+            }}
+          />
+          <span>
+            I agree to the <span style={{ textDecoration: "underline", fontWeight: 600, color: C.ink }}>Terms of Service</span> and{" "}
+            <span style={{ textDecoration: "underline", fontWeight: 600, color: C.ink }}>Privacy Policy</span>.
+          </span>
+        </label>
+      </div>
+      <div style={{ marginTop: 6, fontSize: 12.5, color: C.faint }}>
+        You can update your school details anytime from Settings.
+      </div>
+
+      <div style={{ marginTop: 40 }}>
+        <PrimaryButton
+          full
+          disabled={!agreeTerms}
+          onClick={onNext}
           style={{
-            animation: "fadeInRight 0.6s ease-out 0.2s both",
+            background: C.green,
+            padding: "14px 28px",
+            fontSize: 16,
+            fontWeight: 600,
           }}
         >
-          {/* Header */}
-          <div className="flex justify-between items-start mb-8">
-            <div>
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-                Create Account
-              </h2>
-            </div>
-            <div className="text-right">
-              <span className="text-gray-600 text-sm">Already a member?</span>
-              <button className="text-purple-600 font-semibold text-sm hover:text-purple-700 transition-colors ml-1">
-                Sign in →
-              </button>
-            </div>
-          </div>
-
-          {/* Social Buttons */}
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            <button className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 rounded-full shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98] group">
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                />
-              </svg>
-              <span className="text-gray-700 text-sm font-medium">Google</span>
-            </button>
-
-            <button className="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 rounded-full shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98] group">
-              <svg
-                className="w-5 h-5 text-[#1877F2]"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-              </svg>
-              <span className="text-gray-700 text-sm font-medium">
-                Facebook
-              </span>
-            </button>
-          </div>
-
-          {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-200"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-white text-gray-500">
-                Or sign up using your email address
-              </span>
-            </div>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="relative">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                <User size={18} />
-              </div>
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="Name"
-                className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 transition-all duration-200"
-                required
-              />
-            </div>
-
-            <div className="relative">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                <EnvelopeSimple size={18} />
-              </div>
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="Email or Phone no."
-                className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 transition-all duration-200"
-                required
-              />
-            </div>
-
-            <div className="relative">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                <UserCircle size={18} />
-              </div>
-              <input
-                type="text"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                placeholder="Username"
-                className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 transition-all duration-200"
-                required
-              />
-            </div>
-
-            <div className="relative">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                <Lock size={18} />
-              </div>
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Password"
-                className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 transition-all duration-200"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-
-            {/* Checkbox */}
-            <div className="flex items-center gap-2 mt-4">
-              <input
-                type="checkbox"
-                name="agreeTerms"
-                checked={formData.agreeTerms}
-                onChange={handleChange}
-                id="terms"
-                className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500"
-                required
-              />
-              <label htmlFor="terms" className="text-sm text-gray-600">
-                I agree to all{" "}
-                <button
-                  type="button"
-                  className="text-purple-600 hover:text-purple-700 font-medium"
-                >
-                  terms
-                </button>{" "}
-                and{" "}
-                <button
-                  type="button"
-                  className="text-purple-600 hover:text-purple-700 font-medium"
-                >
-                  Privacy Policy
-                </button>
-              </label>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              className="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98] hover:from-purple-700 hover:to-indigo-700"
-            >
-              Sign up
-            </button>
-          </form>
-
-          {/* Bottom Text */}
-          <div className="text-center mt-6">
-            <span className="text-gray-600 text-sm">
-              Already have an account?
-            </span>
-            <button className="text-purple-600 font-semibold text-sm hover:text-purple-700 ml-1">
-              Log in
-            </button>
-          </div>
-        </div>
+          Create workspace
+          <ArrowRight size={16} weight="bold" style={{ marginLeft: 8 }} />
+        </PrimaryButton>
       </div>
     </div>
   );
-};
+}
 
-export default Getstarted;
+// ── STEP: SCHOOL NAME ──
+function SchoolStep({
+  value,
+  onChange,
+  onBack,
+  onNext,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onBack: () => void;
+  onNext: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20, flex: 1 }}>
+      <div style={{ fontSize: 34, fontWeight: 800, color: C.ink, letterSpacing: "-1px", lineHeight: 1.1 }}>
+        Name your school
+      </div>
+      <p style={{ fontSize: 17, color: C.muted, lineHeight: 1.6, margin: 0 }}>
+        Choose something your teachers and students will recognize — like
+        &ldquo;Day Waterman College&rdquo;.
+      </p>
+      <div style={{ marginTop: 28 }}>
+        <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+          School name
+        </label>
+        <input
+          autoFocus
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="e.g. Day Waterman College"
+          style={{
+            width: "100%",
+            padding: "14px 16px",
+            fontSize: 17,
+            borderRadius: 12,
+            border: `1.5px solid ${disabled || value ? C.green : C.line}`,
+            background: C.white,
+            fontFamily: "inherit",
+            outline: "none",
+            boxShadow: value ? `0 0 0 3px rgba(31, 77, 62, 0.10)` : "none",
+            transition: "all 0.2s ease",
+          }}
+        />
+      </div>
+      <div style={{ marginTop: 8, fontSize: 12.5, color: C.faint }}>
+        You can change this later in Settings.
+      </div>
+
+      <div style={{ marginTop: "auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            background: "none",
+            border: "none",
+            color: C.faint,
+            fontSize: 14,
+            fontWeight: 500,
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
+        >
+          <ArrowRight size={14} weight="bold" style={{ transform: "rotate(180deg)", marginRight: 6 }} />
+          Back
+        </button>
+        <PrimaryButton
+          onClick={onNext}
+          disabled={disabled}
+          style={{
+            background: disabled ? "#C7C4BA" : C.green,
+            padding: "12px 24px",
+            fontSize: 15,
+            fontWeight: 600,
+          }}
+        >
+          Next
+          <ArrowRight size={16} weight="bold" style={{ marginLeft: 8 }} />
+        </PrimaryButton>
+      </div>
+    </div>
+  );
+}
+
+// ── STEP: YOUR NAME ──
+function NameStep({
+  value,
+  onChange,
+  onBack,
+  onNext,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onBack: () => void;
+  onNext: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20, flex: 1 }}>
+      <div style={{ fontSize: 34, fontWeight: 800, color: C.ink, letterSpacing: "-1px", lineHeight: 1.1 }}>
+        What&rsquo;s your name?
+      </div>
+      <p style={{ fontSize: 17, color: C.muted, lineHeight: 1.6, margin: 0 }}>
+        Adding your name and profile photo helps people recognize and connect
+        with you more easily.
+      </p>
+      <div style={{ marginTop: 28 }}>
+        <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.muted, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+          Your name
+        </label>
+        <input
+          autoFocus
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="e.g. Darlington Ajaezo"
+          style={{
+            width: "100%",
+            padding: "14px 16px",
+            fontSize: 17,
+            borderRadius: 12,
+            border: `1.5px solid ${disabled || value ? C.green : C.line}`,
+            background: C.white,
+            fontFamily: "inherit",
+            outline: "none",
+            boxShadow: value ? `0 0 0 3px rgba(31, 77, 62, 0.10)` : "none",
+            transition: "all 0.2s ease",
+          }}
+        />
+      </div>
+      <div style={{ marginTop: 8, fontSize: 12.5, color: C.faint }}>
+        This will appear on your profile and in messages.
+      </div>
+
+      <div style={{ marginTop: "auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            background: "none",
+            border: "none",
+            color: C.faint,
+            fontSize: 14,
+            fontWeight: 500,
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
+        >
+          <ArrowRight size={14} weight="bold" style={{ transform: "rotate(180deg)", marginRight: 6 }} />
+          Back
+        </button>
+        <PrimaryButton
+          onClick={onNext}
+          disabled={disabled}
+          style={{
+            background: disabled ? "#C7C4BA" : C.green,
+            padding: "12px 24px",
+            fontSize: 15,
+            fontWeight: 600,
+          }}
+        >
+          Next
+          <ArrowRight size={16} weight="bold" style={{ marginLeft: 8 }} />
+        </PrimaryButton>
+      </div>
+    </div>
+  );
+}
+
+// ── STEP: PHOTO ──
+function PhotoStep({
+  photoUrl,
+  onChange,
+  onBack,
+  onNext,
+  creating,
+}: {
+  photoUrl: string;
+  onChange: (v: string) => void;
+  onBack: () => void;
+  onNext: () => void;
+  creating: boolean;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20, flex: 1 }}>
+      <div style={{ fontSize: 34, fontWeight: 800, color: C.ink, letterSpacing: "-1px", lineHeight: 1.1 }}>
+        Add a profile photo
+      </div>
+      <p style={{ fontSize: 17, color: C.muted, lineHeight: 1.6, margin: 0 }}>
+        Pick a photo so people know it&rsquo;s you. You can skip this and add
+        one later.
+      </p>
+      <div style={{ marginTop: 24, flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+        <div
+          style={{
+            width: 120,
+            height: 120,
+            borderRadius: "50%",
+            background: "#E7E5E0",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            position: "relative",
+            overflow: "hidden",
+            border: `2px solid ${photoUrl ? C.green : "transparent"}`,
+          }}
+        >
+          {photoUrl ? (
+            <img src={photoUrl} alt="Profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ) : (
+            <User size={48} style={{ color: "#9A9488" }} />
+          )}
+        </div>
+        <button
+          type="button"
+          onChange={undefined as any}
+          onClick={() => {
+            const input = document.getElementById("photo-input") as HTMLInputElement | undefined;
+            input?.click();
+          }}
+          style={{
+            background: C.white,
+            border: `1px solid ${C.line}`,
+            borderRadius: 10,
+            padding: "8px 16px",
+            fontSize: 13.5,
+            fontWeight: 500,
+            color: C.ink,
+            cursor: "pointer",
+            transition: "all 0.2s ease",
+          }}
+        >
+          Upload photo
+        </button>
+        <input
+          id="photo-input"
+          type="file"
+          accept="image/*"
+          style={{ display: "none" }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              onChange(ev.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+          }}
+        />
+        <p style={{ fontSize: 12.5, color: C.faint, margin: 0 }}>
+          Optional — skip to continue.
+        </p>
+      </div>
+
+      <div style={{ marginTop: "auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            background: "none",
+            border: "none",
+            color: C.faint,
+            fontSize: 14,
+            fontWeight: 500,
+            cursor: "pointer",
+            fontFamily: "inherit",
+          }}
+        >
+          <ArrowRight size={14} weight="bold" style={{ transform: "rotate(180deg)", marginRight: 6 }} />
+          Back
+        </button>
+        <PrimaryButton
+          onClick={onNext}
+          disabled={creating}
+          style={{
+            background: C.green,
+            padding: "12px 24px",
+            fontSize: 15,
+            fontWeight: 600,
+          }}
+        >
+          {creating ? "Setting up…" : "Finish setup"}
+          <ArrowRight size={16} weight="bold" style={{ marginLeft: 8 }} />
+        </PrimaryButton>
+      </div>
+    </div>
+  );
+}
