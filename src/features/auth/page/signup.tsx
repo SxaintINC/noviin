@@ -11,7 +11,7 @@ import {
   AnimatedCheck,
   AuthShell,
   APP_NAME,
-  NoviinMark,
+  Logo,
   TextField,
   SelectField,
   PrimaryButton,
@@ -134,6 +134,34 @@ const ROLES = [
 ];
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const PERSONAL_EMAIL_DOMAINS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "outlook.com",
+  "outlook.co.uk",
+  "hotmail.com",
+  "hotmail.co.uk",
+  "live.com",
+  "msn.com",
+  "yahoo.com",
+  "yahoo.co.uk",
+  "ymail.com",
+  "rocketmail.com",
+  "proton.me",
+  "protonmail.com",
+  "pm.me",
+  "icloud.com",
+  "me.com",
+  "mac.com",
+  "aol.com",
+  "mail.com",
+  "zoho.com",
+]);
+
+const personalEmailDomain = (email: string) => {
+  const domain = email.trim().toLowerCase().split("@")[1] ?? "";
+  return PERSONAL_EMAIL_DOMAINS.has(domain);
+};
 // Optional leading +, then digits with spaces/dashes — must contain 7–15 digits.
 const PHONE_RE = /^\+?[\d\s-]+$/;
 const phoneDigitCount = (p: string) => p.replace(/\D/g, "").length;
@@ -246,6 +274,10 @@ export default function Signup() {
   const continueFromEmail = () => {
     if (!EMAIL_RE.test(form.email)) {
       setError("Enter a valid email address.");
+      return;
+    }
+    if (personalEmailDomain(form.email)) {
+      setError("Use a custom work email rather than a personal email provider.");
       return;
     }
     // Resume: same email as an unfinished draft → jump back to where they stopped.
@@ -404,13 +436,23 @@ export default function Signup() {
   const at = (s: Step) => step === s;
 
   return (
-    <AuthShell>
+    <AuthShell
+      footer={
+        <p style={{ margin: 0, textAlign: "center", fontSize: 13, color: C.muted, lineHeight: 1.6 }}>
+          Already using Noviin?{" "}
+          <br />
+          <Link to="/login" style={{ color: "#1264A3", fontWeight: 500, textDecoration: "none" }}>
+            Sign in to your school
+          </Link>
+        </p>
+      }
+    >
       <style>{"@media (max-width: 640px){ .nexus-social{ grid-template-columns: 1fr !important; } }"}</style>
       {slow && <PageLoader messages={slowMsgs} />}
       <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
         {/* Centered brand + headline, Notion-style */}
         <div className="nx-fade-up" style={{ display: "flex", justifyContent: "center", marginBottom: 26 }}>
-          <NoviinMark size={46} />
+          <Logo size={30} />
         </div>
         <h1
           className="nx-fade-up"
@@ -445,17 +487,18 @@ export default function Signup() {
               error={error}
               clearable
             />
-            <div style={{ height: 16 }} />
-            {savedDraft && (
-              <div style={{ marginBottom: 16 }}>
-                <TipBanner>
-                  Tip: we saved your progress from a previous session — enter the same email to
-                  pick up right where you stopped.
+            {EMAIL_RE.test(form.email.trim()) && personalEmailDomain(form.email) && (
+              <>
+                <div style={{ height: 16 }} />
+                <TipBanner action="Change" onAction={() => set("email", "")}>
+                  Using your school email (if you have one) will make it easier for staff or students
+                  to join you on Noviin.
                 </TipBanner>
-              </div>
+              </>
             )}
+            <div style={{ height: 16 }} />
             <PrimaryButton type="submit" full loading={emailBusy}>
-              {emailBusy ? "Checking…" : "Continue"}
+              {emailBusy ? "Checking…" : "Continue with email"}
             </PrimaryButton>
           </form>
         )}
@@ -493,7 +536,7 @@ export default function Signup() {
               autoComplete="email"
               clearable
             />
-            <p style={{ fontSize: 13, color: C.faint, margin: "8px 2px 22px" }}>
+            <p style={{ fontSize: 13, color: C.faint, margin: "16px 2px 22px" }}>
               Use an organization email to easily collaborate with teammates
             </p>
             {resending ? (
@@ -825,22 +868,9 @@ export default function Signup() {
             <div className="nexus-social">
               <SocialButtons />
             </div>
-            <p style={{ textAlign: "center", fontSize: 13, color: C.faint, marginTop: 26, lineHeight: 1.6 }}>
-              By continuing, you acknowledge that you understand and agree to the{" "}
-              <span style={{ textDecoration: "underline" }}>Terms &amp; Conditions</span> and{" "}
-              <span style={{ textDecoration: "underline" }}>Privacy Policy</span>
-            </p>
           </>
         )}
 
-        {(at("email") || at("verify")) && (
-          <p style={{ textAlign: "center", fontSize: 13, color: C.muted, marginTop: 22 }}>
-            Already registered?{" "}
-            <Link to="/login" style={{ color: C.green, fontWeight: 600, textDecoration: "none" }}>
-              Sign in
-            </Link>
-          </p>
-        )}
       </div>
     </AuthShell>
   );

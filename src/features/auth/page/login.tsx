@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import {
   AuthShell,
-  NoviinMark,
+  Logo,
   TextField,
   PrimaryButton,
   PageLoader,
@@ -14,7 +14,7 @@ import {
   C,
   APP_NAME,
 } from "../../../shared/ui/kit";
-import { Key, SignIn, CaretLeft, GoogleLogo, WindowsLogo, AppleLogo } from "@phosphor-icons/react";
+import { CaretLeft, GoogleLogo, AppleLogo } from "@phosphor-icons/react";
 import {
   authErrorMessage,
   OAUTH_PROVIDERS,
@@ -198,24 +198,34 @@ export default function Login() {
   const at = (s: Step) => step === s;
 
   return (
-    <AuthShell>
+    <AuthShell
+      footer={
+        <p style={{ margin: 0, textAlign: "center", fontSize: 13, color: C.muted, lineHeight: 1.6 }}>
+          New to {APP_NAME}?{" "}
+          <br />
+          <Link to="/signup" style={{ color: "#1264A3", fontWeight: 500, textDecoration: "none" }}>
+            Create an account
+          </Link>
+        </p>
+      }
+    >
       {slow && <PageLoader messages={slowMsgs} />}
       <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
         {/* Centered brand + headline, Notion-style */}
         <div className="nx-fade-up" style={{ display: "flex", justifyContent: "center", marginBottom: 26 }}>
-          <NoviinMark size={46} />
+          <Logo size={30} />
         </div>
         <h1
           className="nx-fade-up"
           style={{ textAlign: "center", fontSize: 27, fontWeight: 700, margin: 0, letterSpacing: "-0.4px", animationDelay: "60ms" }}
         >
-          Your exam workspace.
+          Enter your email to sign in
         </h1>
         <p
           className="nx-fade-up"
           style={{ textAlign: "center", fontSize: 22, fontWeight: 600, color: C.muted, margin: "4px 0 34px", animationDelay: "120ms" }}
         >
-          Log in to your {APP_NAME} account
+          Or choose another way to sign in.
         </p>
 
         {/* ── STEP: IDENTIFIER (email / reg number / SSO) ──────────────── */}
@@ -237,14 +247,11 @@ export default function Login() {
                 setIdentifier(v);
                 if (error) setError(undefined);
               }}
-              placeholder="Email, reg number…"
+              placeholder="name@work-email.com"
               autoComplete="username"
               error={error}
               clearable
             />
-            <p style={{ fontSize: 13, color: C.faint, margin: "8px 2px 22px" }}>
-              Students can use their school email or reg number — staff use their school email
-            </p>
             <PrimaryButton type="submit" full loading={identifierBusy}>
               {identifierBusy
                 ? ssoDomainOf(identifier)
@@ -252,23 +259,15 @@ export default function Login() {
                   : "Checking…"
                 : ssoDomainOf(identifier)
                   ? "Continue with SSO"
-                  : "Continue"}
+                  : "Sign in with email"}
             </PrimaryButton>
 
             <Divider />
 
-            <ProviderTiles
+            <GoogleAppleTiles
               busy={providerBusy}
               disabled={busy}
               onProvider={connectWithProvider}
-              onPasskey={() => connectWithProvider("passkey", "your passkey")}
-              onSSO={() => {
-                if (!identifier.trim()) {
-                  setError("Enter your school email first, then continue with SSO.");
-                  return;
-                }
-                submitIdentifier();
-              }}
             />
           </form>
         )}
@@ -351,33 +350,54 @@ export default function Login() {
           </form>
         )}
 
-        {at("password") && <div style={{ height: 26 }} />}
-        {at("password") && (
-          <ProviderTiles
-            busy={providerBusy}
-            disabled={busy}
-            onProvider={connectWithProvider}
-            onPasskey={() => connectWithProvider("passkey", "your passkey")}
-            onSSO={() => {
-              setStep("identifier");
-              setError("Enter your school email first, then continue with SSO.");
-            }}
-          />
-        )}
 
-        <p style={{ textAlign: "center", fontSize: 13, color: C.faint, marginTop: 26, lineHeight: 1.6 }}>
-          By continuing, you acknowledge that you understand and agree to the{" "}
-          <span style={{ textDecoration: "underline" }}>Terms &amp; Conditions</span> and{" "}
-          <span style={{ textDecoration: "underline" }}>Privacy Policy</span>
-        </p>
-        <p style={{ textAlign: "center", fontSize: 13, color: C.muted, marginTop: 22 }}>
-          New to {APP_NAME}?{" "}
-          <Link to="/signup" style={{ color: C.green, fontWeight: 600, textDecoration: "none" }}>
-            Create an account
-          </Link>
-        </p>
       </div>
     </AuthShell>
+  );
+}
+
+function GoogleAppleTiles({
+  busy,
+  disabled,
+  onProvider,
+}: {
+  busy: string | null;
+  disabled: boolean;
+  onProvider: (provider: string, label: string) => void;
+}) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      {[
+        { id: "google", label: "Google", icon: <GoogleLogo size={17} /> },
+        { id: "apple", label: "Apple", icon: <AppleLogo size={17} /> },
+      ].map((provider) => (
+        <button
+          key={provider.id}
+          type="button"
+          disabled={disabled}
+          onClick={() => onProvider(provider.id, provider.label)}
+          style={{
+            height: 44,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 9,
+            background: C.white,
+            border: `1px solid ${C.line}`,
+            borderRadius: 999,
+            color: C.ink,
+            fontSize: 13.5,
+            fontWeight: 600,
+            fontFamily: "inherit",
+            cursor: disabled ? "not-allowed" : "pointer",
+            opacity: disabled ? 0.6 : 1,
+          }}
+        >
+          {busy === provider.id ? <Spinner size={16} color={C.green} /> : provider.icon}
+          {provider.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -400,127 +420,3 @@ function Divider() {
   );
 }
 
-// Icon-above-label tiles, like the Notion reference: three providers, then
-// Passkey + SSO centered underneath. Tiles rise in one after another.
-function ProviderTiles({
-  busy,
-  disabled,
-  onProvider,
-  onPasskey,
-  onSSO,
-}: {
-  busy: string | null;
-  disabled: boolean;
-  onProvider: (provider: string, label: string) => void;
-  onPasskey: () => void;
-  onSSO: () => void;
-}) {
-  return (
-    <div>
-      <style>{"@media (max-width: 640px){ .nexus-tiles{ grid-template-columns: 1fr !important; } }"}</style>
-      <div className="nexus-tiles" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
-        {OAUTH_PROVIDERS.map((p, i) => (
-          <Tile
-            key={p.id}
-            label={p.label}
-            loading={busy === p.id}
-            disabled={disabled}
-            onClick={() => onProvider(p.id, p.label)}
-            delay={i * 60}
-          >
-            {p.id === "google" ? <GoogleLogo size={17} /> : p.id === "azure" ? <WindowsLogo size={16} /> : <AppleLogo size={17} />}
-          </Tile>
-        ))}
-      </div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 12,
-          maxWidth: 300,
-          margin: "12px auto 0",
-        }}
-      >
-        <Tile
-          label="Passkey"
-          loading={busy === "passkey"}
-          disabled={disabled}
-          onClick={onPasskey}
-          delay={180}
-        >
-          <PasskeyGlyph />
-        </Tile>
-        <Tile label="SSO" loading={busy === "sso"} disabled={disabled} onClick={onSSO} delay={240}>
-          <SSOGlyph />
-        </Tile>
-      </div>
-    </div>
-  );
-}
-
-function Tile({
-  label,
-  loading,
-  disabled,
-  onClick,
-  delay = 0,
-  children,
-}: {
-  label: string;
-  loading?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  delay?: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled || loading}
-      className="nx-fade-up"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        background: C.white,
-        border: `1px solid ${C.line}`,
-        borderRadius: 14,
-        padding: "14px 10px 12px",
-        color: C.ink,
-        fontSize: 13,
-        fontWeight: 600,
-        fontFamily: "inherit",
-        cursor: disabled || loading ? "not-allowed" : "pointer",
-        opacity: disabled || loading ? 0.6 : 1,
-        transition: "background 0.2s ease, opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease",
-        animationDelay: `${delay}ms`,
-      }}
-      onMouseEnter={(e) => {
-        if (!disabled && !loading) {
-          e.currentTarget.style.background = "rgba(0,0,0,0.035)";
-          e.currentTarget.style.transform = "translateY(-2px)";
-          e.currentTarget.style.boxShadow = "0 8px 20px rgba(30,35,20,0.08)";
-        }
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.background = C.white;
-        e.currentTarget.style.transform = "translateY(0)";
-        e.currentTarget.style.boxShadow = "none";
-      }}
-    >
-      {loading ? <Spinner size={17} color={C.green} /> : children}
-      <span>{label}</span>
-    </button>
-  );
-}
-
-function PasskeyGlyph() {
-  return <Key size={17} aria-hidden />;
-}
-
-function SSOGlyph() {
-  return <SignIn size={17} aria-hidden />;
-}

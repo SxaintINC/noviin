@@ -115,61 +115,39 @@ export function Logo({ color = C.ink, size = 20 }: { color?: string; size?: numb
 }
 
 // ── SHELL ─────────────────────────────────────────────────────────────────────
-// Single-column page: logo pinned top-left, soft sage blobs behind, centered
-// content column. No split-screen brand panel.
+// Single-column page: logo pinned top-left, repeated brand marks behind,
+// centered content column. No split-screen brand panel.
 
-export function AuthShell({ children }: { children: React.ReactNode }) {
+export function AuthShell({
+  children,
+  footer,
+}: {
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
   return (
     <div
       style={{
-        minHeight: "100vh",
+        height: "100dvh",
         background: C.paper,
         fontFamily: "Inter, system-ui, -apple-system, sans-serif",
         color: C.ink,
         position: "relative",
-        overflowX: "hidden",
+        overflow: "hidden",
       }}
     >
-      {/* Decorative background blobs — soft sage shapes on the ivory canvas */}
+      {/* One oversized brand mark peeks in from the bottom-left edge. */}
       <div
         aria-hidden
         style={{
           position: "absolute",
-          width: 620,
-          height: 620,
-          borderRadius: "50%",
-          background: C.blob,
-          opacity: 0.8,
-          top: -260,
-          right: -180,
+          left: "-290px",
+          bottom: "-330px",
+          opacity: 0.055,
           pointerEvents: "none",
-        }}
-      />
-      <div
-        aria-hidden
-        style={{
-          position: "absolute",
-          width: 460,
-          height: 460,
-          borderRadius: "50%",
-          background: C.blob,
-          opacity: 0.6,
-          bottom: -200,
-          left: -160,
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Logo row */}
-      <div
-        style={{
-          position: "relative",
-          padding: "26px 36px",
         }}
       >
-        <a href="/" style={{ textDecoration: "none", display: "inline-flex" }}>
-          <Logo size={20} />
-        </a>
+        <NoviinMark size={860} color={C.ink} />
       </div>
 
       {/* Centered content column */}
@@ -177,12 +155,49 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         style={{
           position: "relative",
           maxWidth: 760,
+          height: "100dvh",
           margin: "0 auto",
-          padding: "6px 24px 72px",
+          padding: "6px 24px 120px",
+          overflowY: "auto",
+          scrollbarWidth: "none",
         }}
       >
         {children}
       </div>
+      {footer && (
+        <div
+          aria-label="Account and policy links"
+          style={{
+            position: "absolute",
+            zIndex: 2,
+            left: 24,
+            right: 24,
+            bottom: 18,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 26,
+            pointerEvents: "none",
+          }}
+        >
+          <div style={{ pointerEvents: "auto" }}>{footer}</div>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 22,
+              color: C.muted,
+              fontSize: 13,
+              pointerEvents: "auto",
+            }}
+          >
+            <span>Privacy &amp; Terms</span>
+            <span>Contact Us</span>
+            <span>◉ Change region⌄</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -443,7 +458,8 @@ export function TextField({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={{
-            width: "100%",
+            flex: 1,
+            minWidth: 0,
             border: "none",
             outline: "none",
             background: "transparent",
@@ -906,20 +922,63 @@ export function StatusPill({
 // ── TIP BANNER ────────────────────────────────────────────────────────────────
 // Soft amber helper box, like the signup tip in the reference.
 
-export function TipBanner({ children }: { children: React.ReactNode }) {
+export function TipBanner({
+  children,
+  action,
+  onAction,
+}: {
+  children: React.ReactNode;
+  action?: string;
+  onAction?: () => void;
+}) {
   return (
     <div
       style={{
-        background: C.amberWash,
-        borderRadius: 12,
-        padding: "12px 16px",
-        fontSize: 13.5,
-        color: C.amber,
+        position: "relative",
+        background: "#FFF3BF",
+        border: "1px solid #F0E2A1",
+        borderRadius: 7,
+        padding: "13px 14px",
+        fontSize: 13,
+        color: "#5D4A18",
         fontWeight: 500,
-        lineHeight: 1.5,
+        lineHeight: 1.45,
       }}
     >
-      {children}
+      <span
+        aria-hidden
+        style={{
+          position: "absolute",
+          left: 22,
+          top: -7,
+          width: 12,
+          height: 12,
+          background: "#FFF3BF",
+          borderLeft: "1px solid #F0E2A1",
+          borderTop: "1px solid #F0E2A1",
+          transform: "rotate(45deg)",
+        }}
+      />
+      <span style={{ position: "relative" }}>{children}</span>
+      {action && (
+        <button
+          type="button"
+          onClick={onAction}
+          style={{
+            display: "block",
+            marginTop: 4,
+            padding: 0,
+            border: 0,
+            background: "transparent",
+            color: "#1264A3",
+            fontSize: 12,
+            fontWeight: 500,
+            cursor: "pointer",
+          }}
+        >
+          {action}
+        </button>
+      )}
     </div>
   );
 }
@@ -987,10 +1046,18 @@ export function SocialButtons({
   onSelect,
 }: {
   busy?: string | null;
-  onSelect?: (provider: "google" | "microsoft") => void;
+  onSelect?: (provider: "google" | "apple") => void;
 }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+    <div
+      className="ni-social"
+      style={{
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: 12,
+      }}
+    >
+      <style>{"@media (max-width: 480px){ .ni-social{ grid-template-columns: 1fr !important; } }"}</style>
       <SocialButton
         loading={busy === "google"}
         disabled={busy != null && busy !== "google"}
@@ -1000,12 +1067,12 @@ export function SocialButtons({
         Google
       </SocialButton>
       <SocialButton
-        loading={busy === "microsoft"}
-        disabled={busy != null && busy !== "microsoft"}
-        onClick={() => onSelect?.("microsoft")}
+        loading={busy === "apple"}
+        disabled={busy != null && busy !== "apple"}
+        onClick={() => onSelect?.("apple")}
       >
-        <MicrosoftGlyph />
-        Microsoft
+        <AppleGlyph />
+        Apple
       </SocialButton>
     </div>
   );
@@ -1067,7 +1134,7 @@ export function Divider() {
       }}
     >
       <span style={{ flex: 1, height: 1, background: C.lineSoft }} />
-      or continue with
+      OR SIGN IN WITH
       <span style={{ flex: 1, height: 1, background: C.lineSoft }} />
     </div>
   );
