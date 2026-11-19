@@ -276,10 +276,6 @@ export default function Signup() {
       setError("Enter a valid email address.");
       return;
     }
-    if (personalEmailDomain(form.email)) {
-      setError("Use a custom work email rather than a personal email provider.");
-      return;
-    }
     // Resume: same email as an unfinished draft → jump back to where they stopped.
     if (savedDraft && savedDraft.email.toLowerCase() === form.email.toLowerCase() && savedDraft.step !== "email") {
       if (savedDraft.step !== "verify") {
@@ -490,9 +486,9 @@ export default function Signup() {
             {EMAIL_RE.test(form.email.trim()) && personalEmailDomain(form.email) && (
               <>
                 <div style={{ height: 16 }} />
-                <TipBanner action="Change" onAction={() => set("email", "")}>
-                  Using your school email (if you have one) will make it easier for staff or students
-                  to join you on Noviin.
+                <TipBanner>
+                  Using a school email (if you have one) makes it easier for staff or students to join
+                  you on Noviin — a personal email works fine too.
                 </TipBanner>
               </>
             )}
