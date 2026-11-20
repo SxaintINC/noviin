@@ -857,9 +857,9 @@ export function AuthLoader() {
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="190 201 558 558"
-        width="140"
-        height="140"
-        color="#ECECEA"
+        width="96"
+        height="96"
+        color={C.ink}
         role="img"
         aria-label="Loading Noviin"
         style={{ overflow: "visible" }}
