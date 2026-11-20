@@ -16,7 +16,7 @@ import {
   SelectField,
   PrimaryButton,
   GhostButton,
-  PageLoader,
+  AuthLoader,
   Spinner,
   SocialButtons,
   Divider,
@@ -198,11 +198,9 @@ export default function Signup() {
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [slow, setSlow] = useState(false);
-  const [slowMsgs, setSlowMsgs] = useState<string[]>([]);
   const slowTimer = useRef<number | undefined>(undefined);
 
-  const beginSlowWatch = (messages: string[]) => {
-    setSlowMsgs(messages);
+  const beginSlowWatch = () => {
     setSlow(false);
     window.clearTimeout(slowTimer.current);
     slowTimer.current = window.setTimeout(() => setSlow(true), 5000);
@@ -247,11 +245,7 @@ export default function Signup() {
   const sendCode = (fresh: boolean, isResend = false) => {
     if (isResend) setResending(true);
     else setEmailBusy(true);
-    beginSlowWatch(
-      isResend
-        ? ["Resending your code…", "The network is being slow…", "Still trying — your code is on its way…"]
-        : ["Checking your email…", "Reaching the Noviin servers…", "Recording your progress…"],
-    );
+    beginSlowWatch();
     window.setTimeout(() => {
       endSlowWatch();
       // TODO: trigger the real send-code API call here.
@@ -319,7 +313,7 @@ export default function Signup() {
       return;
     }
     setCreating(true);
-    beginSlowWatch(["Creating your workspace…", "Recording your progress…", "Almost there — hang on…"]);
+    beginSlowWatch();
     if (!supabaseReady) {
       // No Supabase credentials — demo fallback so the flow still completes.
       window.setTimeout(() => {
@@ -444,7 +438,7 @@ export default function Signup() {
       }
     >
       <style>{"@media (max-width: 640px){ .nexus-social{ grid-template-columns: 1fr !important; } }"}</style>
-      {slow && <PageLoader messages={slowMsgs} />}
+      {slow && <AuthLoader />}
       <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
         {/* Centered brand + headline, Notion-style */}
         <div className="nx-fade-up" style={{ display: "flex", justifyContent: "center", marginBottom: 26 }}>
@@ -514,7 +508,7 @@ export default function Signup() {
                 return;
               }
               setVerifyBusy(true);
-              beginSlowWatch(["Verifying your code…", "Recording your progress…", "The network is being slow…"]);
+              beginSlowWatch();
               window.setTimeout(() => {
                 endSlowWatch();
                 setVerifyBusy(false);

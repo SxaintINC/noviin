@@ -9,7 +9,7 @@ import {
   Logo,
   TextField,
   PrimaryButton,
-  PageLoader,
+  AuthLoader,
   Spinner,
   C,
   APP_NAME,
@@ -68,11 +68,9 @@ export default function Login() {
 
   // Slow-watch: escalate to the full-page loader if an operation drags on.
   const [slow, setSlow] = useState(false);
-  const [slowMsgs, setSlowMsgs] = useState<string[]>([]);
   const slowTimer = useRef<number | undefined>(undefined);
 
-  const beginSlowWatch = (messages: string[]) => {
-    setSlowMsgs(messages);
+  const beginSlowWatch = () => {
     setSlow(false);
     window.clearTimeout(slowTimer.current);
     slowTimer.current = window.setTimeout(() => setSlow(true), 5000);
@@ -113,11 +111,7 @@ export default function Login() {
     setIdentifierBusy(true);
     const domain = ssoDomainOf(id);
     if (domain) {
-      beginSlowWatch([
-        "Redirecting to your school's sign-in…",
-        "Contacting your school's identity provider…",
-        "Still trying — the network is slow…",
-      ]);
+      beginSlowWatch();
       window.setTimeout(() => {
         endSlowWatch();
         setIdentifierBusy(false);
@@ -142,7 +136,7 @@ export default function Login() {
     }
     setError(undefined);
     setPasswordBusy(true);
-    beginSlowWatch(["Signing you in…", "Reaching the servers…", "Still trying — the network is slow…"]);
+    beginSlowWatch();
     if (!supabaseReady) {
       // No credentials configured — demo fallback so the flow still completes.
       window.setTimeout(() => finish({ email: identifier }), SIM_MS);
@@ -172,11 +166,11 @@ export default function Login() {
     });
   };
 
-  const connectWithProvider = async (provider: string, label: string) => {
+  const connectWithProvider = async (provider: string, _label: string) => {
     if (busy) return;
     setError(undefined);
     setProviderBusy(provider);
-    beginSlowWatch([`Contacting ${label}…`, "Almost there…", "Still trying — the network is slow…"]);
+    beginSlowWatch();
     const known = OAUTH_PROVIDERS.find((p) => p.id === provider);
     if (!supabaseReady || !known) {
       // Demo fallback when Supabase isn't configured yet.
@@ -209,7 +203,7 @@ export default function Login() {
         </p>
       }
     >
-      {slow && <PageLoader messages={slowMsgs} />}
+      {slow && <AuthLoader />}
       <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
         {/* Centered brand + headline, Notion-style */}
         <div className="nx-fade-up" style={{ display: "flex", justifyContent: "center", marginBottom: 26 }}>

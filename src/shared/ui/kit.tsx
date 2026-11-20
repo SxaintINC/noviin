@@ -832,6 +832,115 @@ export function PageLoader({ messages }: { messages: string[] }) {
   );
 }
 
+// ── AUTH LOADER ────────────────────────────────────────────────────────────────
+// The supplied Noviin slat-assembly loader: slats fly in one by one inside the
+// disc clip, with a glint pulse across each slat. Used on login/signup when an
+// operation drags past 5s.
+
+export function AuthLoader() {
+  const css = (obj: Record<string, string | number>) => obj as React.CSSProperties;
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 60,
+        background: "rgba(244, 243, 238, 0.95)",
+        backdropFilter: "blur(6px)",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 16,
+      }}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="190 201 558 558"
+        width="140"
+        height="140"
+        color="#ECECEA"
+        role="img"
+        aria-label="Loading Noviin"
+        style={{ overflow: "visible" }}
+      >
+        <style>{`
+          .s,.g{animation-duration:3.4s;animation-iteration-count:infinite;animation-fill-mode:backwards;animation-delay:calc(var(--i)*.085s)}
+          .s{animation-name:flow;animation-timing-function:linear}
+          .g{animation-name:glint}
+          .s>*{fill:currentColor;stroke:currentColor;stroke-width:6;stroke-linejoin:round}
+          @keyframes flow{
+            0%{transform:translateX(var(--d));opacity:0;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+            24%,66%{transform:translateX(0);opacity:1;animation-timing-function:cubic-bezier(.7,0,.84,0)}
+            90%,100%{transform:translateX(calc(var(--d)*-1));opacity:0}
+          }
+          @keyframes glint{
+            0%,34%{opacity:1} 44%{opacity:.35} 54%,100%{opacity:1}
+          }
+          @media (prefers-reduced-motion:reduce){.s{animation:none}.g{animation-duration:6.8s}}
+        `}</style>
+        <defs>
+          <clipPath id="disc">
+            <circle cx="469" cy="480" r="259" />
+          </clipPath>
+        </defs>
+        <g clipPath="url(#disc)">
+          <g className="g" style={css({ "--i": 0 })}>
+            <g className="s" style={css({ "--i": 0, "--d": "420px" })}>
+              <rect x="340" y="190" width="245" height="70" rx="14" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 1 })}>
+            <g className="s" style={css({ "--i": 1, "--d": "-420px" })}>
+              <rect x="200" y="295" width="275" height="26" rx="12" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 2 })}>
+            <g className="s" style={css({ "--i": 2, "--d": "420px" })}>
+              <rect x="553" y="295" width="150" height="22" rx="11" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 3 })}>
+            <g className="s" style={css({ "--i": 3, "--d": "-420px" })}>
+              <path d="M200 351H388Q394 351 394 357V367Q394 373 400 373H585Q591 373 591 367V357Q591 351 597 351H840V391H200Z" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 4 })}>
+            <g className="s" style={css({ "--i": 4, "--d": "420px" })}>
+              <path d="M200 424H343Q349 424 349 430V437Q349 443 355 443H655Q661 443 661 437V430Q661 424 667 424H840V460H200Z" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 5 })}>
+            <g className="s" style={css({ "--i": 5, "--d": "-420px" })}>
+              <path d="M200 508H360Q368 508 372 514L378 520H678Q684 520 684 514V502Q684 496 690 496H840V532H200Z" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 6 })}>
+            <g className="s" style={css({ "--i": 6, "--d": "420px" })}>
+              <path d="M200 566H288Q294 566 294 572V576Q294 582 300 582H404Q410 582 410 588V593Q410 599 416 599H590Q596 599 596 593V572Q596 566 602 566H840V607H200Z" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 7 })}>
+            <g className="s" style={css({ "--i": 7, "--d": "-420px" })}>
+              <rect x="561" y="630" width="150" height="22" rx="11" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 8 })}>
+            <g className="s" style={css({ "--i": 8, "--d": "420px" })}>
+              <path d="M200 648H368Q374 648 374 654V662Q374 668 380 668H508A6 6 0 0 1 508 680H200Z" />
+            </g>
+          </g>
+          <g className="g" style={css({ "--i": 9 })}>
+            <g className="s" style={css({ "--i": 9, "--d": "-420px" })}>
+              <rect x="355" y="713" width="235" height="80" rx="14" />
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 // ── ANIMATED CHECK ───────────────────────────────────────────────────────────
 // Success moment: the ring draws itself, then the tick draws in while the
 // whole badge pops. Pure CSS/SVG — plays every time it mounts.
