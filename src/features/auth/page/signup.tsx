@@ -201,6 +201,14 @@ export default function Signup() {
   const slowTimer = useRef<number | undefined>(undefined);
   const slowStartTime = useRef<number | null>(null);
 
+  // Page-load loader: shown for at least 2 seconds on mount so the form never
+  // flashes in before the hero is ready.
+  const [pageLoading, setPageLoading] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setPageLoading(false), 2000);
+    return () => window.clearTimeout(t);
+  }, []);
+
   const beginSlowWatch = () => {
     setSlow(false);
     slowStartTime.current = null;
@@ -454,8 +462,10 @@ export default function Signup() {
       }
     >
       <style>{"@media (max-width: 640px){ .nexus-social{ grid-template-columns: 1fr !important; } }"}</style>
-      {slow && <AuthLoader />}
-      <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
+      {pageLoading || slow ? (
+        <AuthLoader />
+      ) : (
+        <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
         {/* Centered brand + headline, Notion-style */}
         <div className="nx-fade-up" style={{ display: "flex", justifyContent: "center", marginBottom: 26 }}>
           <Logo size={30} />
@@ -878,6 +888,7 @@ export default function Signup() {
         )}
 
       </div>
+      )}
     </AuthShell>
   );
 }
