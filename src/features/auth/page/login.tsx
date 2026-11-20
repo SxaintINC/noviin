@@ -261,19 +261,21 @@ export default function Login() {
             }}
             noValidate
           >
-            <TextField
-              label="Email or Reg number"
-              name="identifier"
-              value={identifier}
-              onChange={(v) => {
-                setIdentifier(v);
-                if (error) setError(undefined);
-              }}
-              placeholder="name@work-email.com"
-              autoComplete="username"
-              error={error}
-              clearable
-            />
+            <div style={{ marginBottom: 24 }}>
+              <TextField
+                label="Email or Reg number"
+                name="identifier"
+                value={identifier}
+                onChange={(v) => {
+                  setIdentifier(v);
+                  if (error) setError(undefined);
+                }}
+                placeholder="name@work-email.com"
+                autoComplete="username"
+                error={error}
+                clearable
+              />
+            </div>
             <PrimaryButton type="submit" full loading={identifierBusy}>
               {identifierBusy
                 ? ssoDomainOf(identifier)
@@ -305,28 +307,32 @@ export default function Login() {
             }}
             noValidate
           >
-            <TextField
-              label="Email or Reg number"
-              name="identifier"
-              value={identifier}
-              onChange={(v) => setIdentifier(v)}
-              autoComplete="username"
-              clearable
-            />
+            <div style={{ marginBottom: 20 }}>
+              <TextField
+                label="Email or Reg number"
+                name="identifier"
+                value={identifier}
+                onChange={(v) => setIdentifier(v)}
+                autoComplete="username"
+                clearable
+              />
+            </div>
             <div style={{ height: 14 }} />
-            <TextField
-              label="Password"
-              name="password"
-              type="password"
-              value={password}
-              onChange={(v) => {
-                setPassword(v);
-                if (error) setError(undefined);
-              }}
-              placeholder="Enter your password"
-              autoComplete="current-password"
-              error={error}
-            />
+            <div style={{ marginBottom: 20 }}>
+              <TextField
+                label="Password"
+                name="password"
+                type="password"
+                value={password}
+                onChange={(v) => {
+                  setPassword(v);
+                  if (error) setError(undefined);
+                }}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                error={error}
+              />
+            </div>
             <div
               style={{
                 display: "flex",
