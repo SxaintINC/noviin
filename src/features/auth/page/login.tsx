@@ -67,17 +67,35 @@ export default function Login() {
     : 700;
 
   // Slow-watch: escalate to the full-page loader if an operation drags on.
+  // Once shown, the loader stays visible for at least 2 seconds so it never
+  // flashes and disappears instantly.
   const [slow, setSlow] = useState(false);
   const slowTimer = useRef<number | undefined>(undefined);
+  const slowStartTime = useRef<number | null>(null);
 
   const beginSlowWatch = () => {
     setSlow(false);
+    slowStartTime.current = null;
     window.clearTimeout(slowTimer.current);
-    slowTimer.current = window.setTimeout(() => setSlow(true), 5000);
+    slowTimer.current = window.setTimeout(() => {
+      slowStartTime.current = Date.now();
+      setSlow(true);
+    }, 5000);
   };
   const endSlowWatch = () => {
     window.clearTimeout(slowTimer.current);
-    setSlow(false);
+    if (!slow) return;
+    if (!slowStartTime.current) {
+      setSlow(false);
+      return;
+    }
+    const elapsed = Date.now() - slowStartTime.current;
+    const remaining = Math.max(0, 2000 - elapsed);
+    if (remaining === 0) {
+      setSlow(false);
+    } else {
+      slowTimer.current = window.setTimeout(() => setSlow(false), remaining);
+    }
   };
   // Clear the slow-watch timer if the component unmounts mid-flight.
   useEffect(() => () => window.clearTimeout(slowTimer.current), []);
