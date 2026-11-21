@@ -235,7 +235,7 @@ export default function Login() {
         <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
         {/* Centered brand + headline, Notion-style */}
         <div className="nx-fade-up" style={{ display: "flex", justifyContent: "center", marginBottom: 26 }}>
-          <Logo size={30} />
+          <Logo size={26} />
         </div>
         <h1
           className="nx-fade-up"

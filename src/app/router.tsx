@@ -9,6 +9,7 @@ import { Dashboard } from "../features/dashboard/page";
 // Landing and Getstarted export their page as the module default; the auth
 // and dashboard features use named barrels.
 import Landing from "../features/landing/page";
+import About from "../features/about/page";
 import Getstarted from "../features/getstarted/page";
 import { Login, Signup, ForgotPassword, Onboarding } from "../features/auth/page";
 
@@ -20,6 +21,7 @@ function AnimatedRoutes() {
     <div key={location.pathname} className="route-fade">
       <Routes location={location}>
         <Route path="/" element={<Landing />} />
+        <Route path="/about" element={<About />} />
         <Route path="/home" element={<Dashboard />} />
         <Route path="/getstarted" element={<Getstarted />} />
         <Route path="/login" element={<Login />} />

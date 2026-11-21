@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { NoviinMark } from "../../shared/ui/kit";
+import { Logo, NoviinMark } from "../../shared/ui/kit";
 import { NoviinIntro } from "../../shared/ui/NoviinIntro";
+import SpinImage from "../../components/originkit/ui/spinimage";
+import UserCursor from "../../components/originkit/ui/usercursor";
+import SpotlightFrames from "../../components/originkit/ui/spotlight-frames";
 import {
   CalendarBlank,
   CalendarCheck,
   CaretDown,
   CaretLeft,
-  CaretRight,
   ChartBar,
   GraduationCap,
   IdentificationCard,
@@ -263,98 +265,6 @@ const MEGA_MENUS: Record<string, MegaMenu> = {
   },
 };
 
-// Testimonial card. `featured: true` = bigger pull-quote treatment.
-// `span` = how many of the 12-col grid columns to occupy at desktop sizes.
-// `avatar` = portrait URL (pravatar.cc gives deterministic placeholder faces).
-type Testimonial = {
-  quote: string;
-  name: string;
-  role: string;
-  bg: string;
-  fg: string;
-  featured?: boolean;
-  span: number;
-  avatar: string;
-};
-
-const AVATAR = (seed: string) => `https://i.pravatar.cc/200?u=${seed}`;
-
-const TESTIMONIALS: Testimonial[] = [
-  {
-    quote: "It's the first system my staff actually want to use. Enrolment, attendance and fees all live in one place now.",
-    name: "Mrs. Okeke",
-    role: "Principal, Day Waterman College",
-    bg: "#1F4D3E",
-    fg: "#F2F2EF",
-    featured: true,
-    span: 5,
-    avatar: AVATAR("noviin-okeke"),
-  },
-  {
-    quote: "End-of-term reporting went from two weeks to one afternoon — across 1,400 students. Attendance and fees close with it.",
-    name: "Mrs. Adebayo",
-    role: "School Administrator, Greensprings School",
-    bg: "#EFEEEA",
-    fg: "#0A0A0A",
-    span: 7,
-    avatar: AVATAR("noviin-adebayo"),
-  },
-  {
-    quote: "My timetable, results and fee balance are all in one place. I stopped queueing at the bursary.",
-    name: "David Okafor",
-    role: "SS3 Student, Loyola Jesuit College",
-    bg: "#3A6F84",
-    fg: "#F2F2EF",
-    span: 4,
-    avatar: AVATAR("noviin-david"),
-  },
-  {
-    quote: "Setting up our first term took half a day. Three months later, every department runs on Noviin.",
-    name: "Mr. Nwosu",
-    role: "Vice Principal, Atlantic Hall Epe",
-    bg: "#FBFAF6",
-    fg: "#0A0A0A",
-    span: 5,
-    avatar: AVATAR("noviin-nwosu"),
-  },
-  {
-    quote: "Fee collection moved from 61% to 94% in two terms. The reminders do what the bursary used to chase by hand.",
-    name: "Dr. Akinola",
-    role: "Head of Sciences, Babcock University",
-    bg: "#C5764C",
-    fg: "#F2F2EF",
-    span: 3,
-    avatar: AVATAR("noviin-akinola"),
-  },
-  {
-    quote: "My guardian gets an alert if I miss a morning, and I get my results the day they're published.",
-    name: "Chinwe Adeyemi",
-    role: "A-Level Student, Lekki British School",
-    bg: "#EFEEEA",
-    fg: "#0A0A0A",
-    span: 4,
-    avatar: AVATAR("noviin-chinwe"),
-  },
-  {
-    quote: "Attendance is marked in seconds and the term report writes itself. That's a first for us.",
-    name: "Mr. Bassey",
-    role: "Director of Curriculum, Vivian Fowler Memorial",
-    bg: "#9A99B6",
-    fg: "#0A0A0A",
-    span: 4,
-    avatar: AVATAR("noviin-bassey"),
-  },
-  {
-    quote: "For less than one full-time clerk we get infrastructure that used to need a full IT team. It just paid for itself.",
-    name: "Mr. Akande",
-    role: "Founder, Olashore International",
-    bg: "#0A0B0E",
-    fg: "#F2F2EF",
-    span: 4,
-    avatar: AVATAR("noviin-akande"),
-  },
-];
-
 // ── SECTION LABEL ─────────────────────────────────────────────────────────────
 
 function SectionLabel({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
@@ -527,19 +437,8 @@ function Navbar() {
       }}
     >
       <div className="r-nav-cluster" style={{ display: "flex", alignItems: "center", gap: 48 }}>
-        <a href="#" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
-          <NoviinMark size={27} color={fg} />
-          <span
-            style={{
-              fontSize: 20,
-              fontWeight: 600,
-              color: fg,
-              letterSpacing: "-0.5px",
-              transition: tx,
-            }}
-          >
-            noviin
-          </span>
+        <a href="#" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+          <Logo size={15} color={fg} />
         </a>
         <div className="r-hide-mobile" style={{ display: "flex", gap: 32 }}>
           {NAV_LINKS.map((item) => {
@@ -747,12 +646,9 @@ function MobileMenu({
             <a
               href="#"
               onClick={handleClose}
-              style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}
+              style={{ display: "flex", alignItems: "center", textDecoration: "none" }}
             >
-              <NoviinMark size={27} color={fg} />
-              <span style={{ fontSize: 20, fontWeight: 600, color: fg, letterSpacing: "-0.5px" }}>
-                noviin
-              </span>
+              <Logo size={15} color={fg} />
             </a>
             <button
               onClick={handleClose}
@@ -999,6 +895,7 @@ function iconBtn(fg: string, border: string, override?: React.CSSProperties): Re
 
 function MegaPanel({ openKey }: { openKey: string | null }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   const menu = openKey ? MEGA_MENUS[openKey] : null;
   const open = !!menu;
 
@@ -1075,7 +972,7 @@ function MegaPanel({ openKey }: { openKey: string | null }) {
                     {section.links.map((l) => (
                       <li key={l.label} style={{ marginBottom: 12 }}>
                         <a
-                          href="#"
+                          href={l.label === "About" ? "/about" : "#"}
                           className="mp-link"
                           style={{
                             fontSize: 18,
@@ -1086,6 +983,12 @@ function MegaPanel({ openKey }: { openKey: string | null }) {
                             alignItems: "center",
                             gap: 6,
                             transition: "color 0.2s",
+                          }}
+                          onClick={(e) => {
+                            if (l.label === "About") {
+                              e.preventDefault();
+                              navigate("/about");
+                            }
                           }}
                           onMouseEnter={(e) => (e.currentTarget.style.color = "rgba(0,0,0,0.55)")}
                           onMouseLeave={(e) => (e.currentTarget.style.color = "#0A0A0A")}
@@ -2103,89 +2006,6 @@ function LogoStrip() {
 
 // ── TESTIMONIALS (bento grid, light background) ───────────────────────────────
 
-
-function TestimonialCard({ item }: { item: Testimonial }) {
-  const fgDim = item.fg === "#0A0A0A" ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.6)";
-
-  return (
-    <div
-      style={{
-        background: item.bg,
-        color: item.fg,
-        borderRadius: 22,
-        padding: "32px 36px 28px",
-        minHeight: 320,
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        gap: 28,
-        boxShadow:
-          item.fg === "#0A0A0A"
-            ? "0 28px 60px rgba(0,0,0,0.10), 0 12px 24px rgba(0,0,0,0.06)"
-            : "0 32px 70px rgba(0,0,0,0.4), 0 12px 24px rgba(0,0,0,0.25)",
-        border:
-          item.fg === "#0A0A0A"
-            ? "1px solid rgba(0,0,0,0.04)"
-            : "1px solid rgba(255,255,255,0.04)",
-      }}
-    >
-      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <span
-          aria-hidden
-          style={{
-            fontFamily: "'Source Serif 4', Georgia, serif",
-            fontSize: 56,
-            lineHeight: 0.6,
-            color: item.fg,
-            opacity: 0.32,
-            fontWeight: 600,
-          }}
-        >
-          “
-        </span>
-        <p
-          style={{
-            fontFamily: "'Source Serif 4', Georgia, serif",
-            fontSize: "clamp(18px, 1.7vw, 24px)",
-            fontWeight: 500,
-            lineHeight: 1.32,
-            letterSpacing: "-0.3px",
-            margin: 0,
-            color: item.fg,
-          }}
-        >
-          {item.quote}
-        </p>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <img
-          src={item.avatar}
-          alt=""
-          width={46}
-          height={46}
-          style={{
-            borderRadius: "50%",
-            objectFit: "cover",
-            flexShrink: 0,
-            border:
-              item.fg === "#0A0A0A"
-                ? "1px solid rgba(0,0,0,0.08)"
-                : "1px solid rgba(255,255,255,0.15)",
-          }}
-        />
-        <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-          <span style={{ fontSize: 14, fontWeight: 600, color: item.fg, letterSpacing: "-0.1px" }}>
-            {item.name}
-          </span>
-          <span style={{ fontSize: 12.5, color: fgDim, letterSpacing: 0.1, lineHeight: 1.35 }}>
-            {item.role}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ── CAPABILITIES (pill tabs + coloured card mockup, à la Anthropic) ──────────
 
 type CapKey = "records" | "attendance" | "fees" | "results" | "insights" | "timetable";
@@ -3055,13 +2875,34 @@ function Capabilities() {
   }, [active]);
 
   return (
-    <section
-      style={{
-        background: BLACK,
-        padding: "72px 5% 100px",
-        color: OFF_WHITE,
+    <UserCursor
+      name="Guest"
+      color="#0A0A0A"
+      textColor="#FFFFFF"
+      arrow={(color: string) => (
+        <svg width="31" height="31" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path
+            d="M5 3 L23 14 L14 16 L11 24 Z"
+            fill={color}
+            stroke="#FFFFFF"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+      classNames={{
+        root: "r-capabilities-usercursor",
+        label: "r-capabilities-usercursor-label",
       }}
+      style={{ width: "100%", height: "auto", minWidth: 0, minHeight: 0, overflow: "visible" }}
     >
+      <section
+        style={{
+          background: BLACK,
+          padding: "72px 5% 100px",
+          color: OFF_WHITE,
+        }}
+      >
       {/* Pill tab bar */}
       <div
         className="r-cap-pills"
@@ -3288,217 +3129,36 @@ function Capabilities() {
           {cap.desc}
         </p>
       </div>
-    </section>
+      </section>
+    </UserCursor>
   );
 }
 
-// Stacked-card carousel — front card is fully visible, the next 2 peek out
-// behind it. Clicking next/prev "shuffles" the deck: front card recedes back
-// into the stack, behind cards advance forward, and a new one comes in from
-// the back. Pure CSS transitions on transform + opacity.
-function TestimonialStack() {
-  const [front, setFront] = useState(0);
-  const N = TESTIMONIALS.length;
-  // On phones the deck tightens up and the stack gets taller, so the cards
-  // behind the front one are never clipped by the section gutter.
+const FEATURE_IMAGES = [
+  "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1588072432836-e10032774350?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1509099836639-18ba1795216d?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1571260899304-425eee4c7efc?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=800&q=80",
+  "https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?auto=format&fit=crop&w=800&q=80",
+].map((src) => ({ src }));
+
+function Features() {
   const isMobile = useIsMobile(768);
-
-  const next = () => setFront((f) => (f + 1) % N);
-  const prev = () => setFront((f) => (f - 1 + N) % N);
-
-  return (
-    <div style={{ maxWidth: 760, margin: "0 auto", position: "relative" }}>
-      {/* Stack container — all cards absolutely positioned at centre */}
-      <div
-        className="r-tstack"
-        style={{
-          position: "relative",
-          width: "100%",
-          height: isMobile ? 470 : 380,
-        }}
-      >
-        {TESTIMONIALS.map((t, i) => {
-          const rel = (i - front + N) % N;
-          // Front (0), back-1, back-2 are visible; rest hidden behind
-          let translateX = 0;
-          let translateY = 0;
-          let rotate = 0;
-          let scale = 1;
-          let opacity = 1;
-          let zIndex = 30;
-          if (rel === 0) {
-            translateX = 0;
-            translateY = 0;
-            rotate = -1.2;
-            scale = 1;
-            opacity = 1;
-            zIndex = 40;
-          } else if (rel === 1) {
-            translateX = 32;
-            translateY = -22;
-            rotate = 3.2;
-            scale = 0.97;
-            opacity = 0.92;
-            zIndex = 30;
-          } else if (rel === 2) {
-            translateX = 60;
-            translateY = -42;
-            rotate = 6.5;
-            scale = 0.94;
-            opacity = 0.78;
-            zIndex = 20;
-          } else {
-            // Way back, invisible. Both directions of cycle land here.
-            translateX = 84;
-            translateY = -60;
-            rotate = 9;
-            scale = 0.9;
-            opacity = 0;
-            zIndex = 10;
-          }
-          if (isMobile) {
-            translateX *= 0.28;
-            translateY *= 0.5;
-            rotate *= 0.5;
-          }
-          const onClick = rel === 0 ? undefined : () => setFront(i);
-          return (
-            <div
-              key={i}
-              className="r-tcard"
-              onClick={onClick}
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                width: isMobile ? "min(580px, calc(100% - 24px))" : "min(580px, calc(100% - 80px))",
-                transform: `translate(calc(-50% + ${translateX}px), calc(-50% + ${translateY}px)) rotate(${rotate}deg) scale(${scale})`,
-                opacity,
-                zIndex,
-                transition:
-                  "transform 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.5s ease",
-                cursor: rel === 0 ? "default" : "pointer",
-                willChange: "transform, opacity",
-              }}
-            >
-              <TestimonialCard item={t} />
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Arrow controls + progress */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 20,
-          marginTop: 56,
-        }}
-      >
-        <ArrowBtn dir="prev" onClick={prev} />
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-            fontSize: 13,
-            color: "rgba(0,0,0,0.55)",
-            letterSpacing: 1.5,
-            minWidth: 80,
-            justifyContent: "center",
-          }}
-        >
-          <span style={{ color: "#0A0A0A", fontWeight: 600 }}>
-            {String(front + 1).padStart(2, "0")}
-          </span>
-          <span style={{ opacity: 0.4 }}>/</span>
-          <span>{String(N).padStart(2, "0")}</span>
-        </div>
-        <ArrowBtn dir="next" onClick={next} />
-      </div>
-    </div>
-  );
-}
-
-function ArrowBtn({ dir, onClick }: { dir: "prev" | "next"; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={dir === "prev" ? "Previous testimonial" : "Next testimonial"}
-      style={{
-        width: 48,
-        height: 48,
-        borderRadius: "50%",
-        border: "1px solid rgba(0,0,0,0.16)",
-        background: "transparent",
-        color: "#0A0A0A",
-        cursor: "pointer",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        transition: "background 0.2s, border-color 0.2s, transform 0.2s",
-        fontFamily: "inherit",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.background = "rgba(0,0,0,0.05)";
-        e.currentTarget.style.borderColor = "rgba(0,0,0,0.3)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.background = "transparent";
-        e.currentTarget.style.borderColor = "rgba(0,0,0,0.16)";
-      }}
-    >
-      <CaretRight
-        size={18}
-        weight="bold"
-        style={{ transform: dir === "next" ? "rotate(180deg)" : "rotate(0deg)" }}
-      />
-      </button>
-  );
-}
-
-function Latest() {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Heading slides up + fades
-      gsap.fromTo(
-        ref.current!.querySelector(".lh"),
-        { y: 30, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 1,
-          ease: "power3.out",
-          scrollTrigger: { trigger: ref.current, start: "top 88%" },
-        }
-      );
-
-    });
-    return () => ctx.revert();
-  }, []);
+  const imageSize = isMobile ? 96 : 150;
 
   return (
     <section
-      ref={ref}
       style={{
         background: LIGHT_BG,
-        padding: "80px 5% 90px",
         color: "#0A0A0A",
+        padding: "88px 5% 72px",
       }}
     >
       <div style={{ maxWidth: 1500, margin: "0 auto" }}>
-        <div
-          className="lh"
-          style={{
-            textAlign: "center",
-            marginBottom: 56,
-          }}
-        >
+        <div style={{ textAlign: "center", marginBottom: 8 }}>
           <div
             style={{
               fontSize: 12,
@@ -3509,7 +3169,7 @@ function Latest() {
               textTransform: "uppercase",
             }}
           >
-            ◢ Testimonials
+            ◢ Features
           </div>
           <h2
             style={{
@@ -3517,13 +3177,94 @@ function Latest() {
               fontWeight: 600,
               letterSpacing: "-2px",
               margin: 0,
-              color: "#0A0A0A",
             }}
           >
-            What schools say about Noviin.
+            Built around the school day.
           </h2>
         </div>
+        <div
+          style={{
+            width: "100%",
+            maxWidth: 1200,
+            height: isMobile ? 390 : 620,
+            margin: "0 auto",
+          }}
+        >
+          <SpinImage
+            images={FEATURE_IMAGES}
+            imageWidth={imageSize}
+            imageHeight={imageSize}
+            direction="anticlockwise"
+            path="curved"
+            xCurve={63}
+            yCurve={-47}
+            speed={3}
+            rounded={4}
+            orbitUnit="%"
+            orbitWidthPct={isMobile ? 50 : 68}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
 
+function TestimonialStack() {
+  const isMobile = useIsMobile(768);
+  const portraitImages = [
+    "https://images.unsplash.com/photo-1654944989879-b3ef6a3f69a3?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1777146464379-c527ae8c92f0?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600711151461-05abd927b281?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1485178575877-1a13bf489dfe?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1665699954779-5d391413aaff?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1662311516094-fdb7c2c1aa34?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1512061649570-b858b7f60d32?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1748485559590-06fa4035b322?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1637028357803-78764289ffe5?w=900&auto=format&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1638305607135-3e555310c69c?w=900&auto=format&fit=crop&q=85",
+  ];
+
+  return (
+    <div style={{ width: "100%", height: "100%" }}>
+      <div style={{ height: "100%" }}>
+        <SpotlightFrames
+          images={portraitImages.map((image) => ({
+            image,
+            offsetY: 0,
+          }))}
+          startIndex={3}
+          background="#18253A"
+          track={{
+            collapsedWidth: isMobile ? 42 : 72,
+            expandedWidth: isMobile ? 280 : 430,
+            gap: isMobile ? 4 : 6,
+          }}
+          panel={{ height: isMobile ? 360 : 520, radius: 0, dim: 5 }}
+          selector={{ box: true, lines: true, lineLength: 110, thickness: 2, color: "#F5F5F2" }}
+          entrance={{ animate: true, duration: 0.8, stagger: 0.04 }}
+          trigger="auto"
+        />
+      </div>
+    </div>
+  );
+}
+
+function Latest() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  return (
+    <section
+      ref={ref}
+      style={{
+        background: "#18253A",
+        height: "min(620px, 68vw)",
+        minHeight: 420,
+        padding: 0,
+        color: "#F2F2EF",
+        overflow: "hidden",
+      }}
+    >
+      <div style={{ width: "100%", height: "100%" }}>
         <TestimonialStack />
       </div>
     </section>
@@ -4005,11 +3746,8 @@ function Footer() {
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
-            <NoviinMark size={27} color={FG} />
-            <span style={{ fontSize: 20, fontWeight: 600, color: FG, letterSpacing: "-0.5px" }}>
-              noviin
-            </span>
+          <div style={{ display: "flex", alignItems: "center", marginBottom: 18 }}>
+            <NoviinMark size={50} color={FG} />
           </div>
           <p
             style={{
@@ -4165,6 +3903,8 @@ function Footer() {
 
         <LanguageSwitcher />
       </div>
+
+
     </footer>
   );
 }
@@ -5423,6 +5163,7 @@ export default function Home() {
       <Navbar />
       <Choreography />
       <Capabilities />
+      <Features />
       <Latest />
       <Footer />
       <MusicToggle />
