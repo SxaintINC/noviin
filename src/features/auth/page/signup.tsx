@@ -462,7 +462,7 @@ export default function Signup() {
       }
     >
       <style>{"@media (max-width: 640px){ .nexus-social{ grid-template-columns: 1fr !important; } }"}</style>
-      {pageLoading || slow ? (
+      {pageLoading || slow || creating || emailBusy || verifyBusy ? (
         <AuthLoader />
       ) : (
         <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>

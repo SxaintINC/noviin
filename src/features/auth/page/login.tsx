@@ -229,7 +229,7 @@ export default function Login() {
         </p>
       }
     >
-      {pageLoading || slow ? (
+      {pageLoading || slow || passwordBusy || identifierBusy || providerBusy != null ? (
         <AuthLoader />
       ) : (
         <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>

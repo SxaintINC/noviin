@@ -731,7 +731,7 @@ export function PrimaryButton({
         e.currentTarget.style.transform = "translateY(0)";
       }}
     >
-      {loading && <Spinner />}
+      {loading && <ButtonLoader size={14} color="#FCFCFA" />}
       {children}
     </button>
   );
@@ -826,6 +826,25 @@ export function Spinner({ size = 16, color = "currentColor" }: { size?: number; 
       size={size}
       color={color}
       style={{ animation: "authspin 0.8s linear infinite", flexShrink: 0 }}
+    />
+  );
+}
+
+// ── BUTTON LOADER ─────────────────────────────────────────────────────────────
+// Clean CSS ring spinner used inside PrimaryButton while a submission is in
+// flight. Small enough to sit beside button text without crowding it.
+
+export function ButtonLoader({ size = 14, color = "currentColor" }: { size?: number; color?: string }) {
+  return (
+    <div
+      style={{
+        width: size,
+        height: size,
+        border: `2px solid rgba(255, 255, 255, 0.35)`,
+        borderTop: `2px solid ${color}`,
+        borderRadius: "50%",
+        animation: "buttonSpin 0.6s linear infinite",
+      }}
     />
   );
 }

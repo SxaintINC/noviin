@@ -11,3 +11,7 @@
 .r-capabilities-usercursor-label {
   border: 1px solid rgba(255, 255, 255, 0.82);
 }
+
+@keyframes buttonSpin {
+  to { transform: rotate(360deg); }
+}
