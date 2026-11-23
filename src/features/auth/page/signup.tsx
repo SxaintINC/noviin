@@ -184,6 +184,9 @@ export default function Signup() {
   const [done, setDone] = useState(false);
   // Whether the signup response carried a session (i.e. the project doesn't
   // require email confirmation) — decides the success screen's buttons.
+  const [navigating, setNavigating] = useState(false);
+  // Whether the signup response carried a session (i.e. the project doesn't
+  // require email confirmation) — decides the success screen's buttons.
   const [autoSignedIn, setAutoSignedIn] = useState(false);
 
   // Busy flags for each async moment. If an operation drags on (bad network),
@@ -390,7 +393,10 @@ export default function Signup() {
   if (done) {
     return (
       <AuthShell>
-        <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh", textAlign: "center" }}>
+        {navigating ? (
+          <AuthLoader />
+        ) : (
+          <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh", textAlign: "center" }}>
           <div className="nx-fade-up" style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
             <AnimatedCheck size={82} />
           </div>
@@ -422,7 +428,14 @@ export default function Signup() {
                   step — set up your school, then you're in.
                 </p>
                 <div style={{ marginTop: 6 }}>
-                  <PrimaryButton onClick={() => navigate(postAuthDestination(accountKeyOf(form.email)))}>
+                  <PrimaryButton
+                    onClick={() => {
+                      setNavigating(true);
+                      window.setTimeout(() => {
+                        navigate(postAuthDestination(accountKeyOf(form.email)));
+                      }, 800);
+                    }}
+                  >
                     Set up your school →
                   </PrimaryButton>
                 </div>
@@ -443,6 +456,7 @@ export default function Signup() {
             )}
           </div>
         </div>
+        )}
       </AuthShell>
     );
   }
@@ -462,7 +476,7 @@ export default function Signup() {
       }
     >
       <style>{"@media (max-width: 640px){ .nexus-social{ grid-template-columns: 1fr !important; } }"}</style>
-      {pageLoading || slow || creating || emailBusy || verifyBusy ? (
+      {pageLoading || slow || creating || emailBusy || verifyBusy || navigating ? (
         <AuthLoader />
       ) : (
         <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>

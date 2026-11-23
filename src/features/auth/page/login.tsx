@@ -110,17 +110,20 @@ export default function Login() {
 
   const busy = identifierBusy || passwordBusy || providerBusy != null;
 
+  const [navigating, setNavigating] = useState(false);
+
   const finish = (who?: { name?: string; email?: string }) => {
-    if (who?.name || who?.email) {
+    setNavigating(true);
+    window.setTimeout(() => {
       setCurrentUser({ name: who?.name ?? "", email: who?.email ?? "", school: "", role: "" });
-    }
-    endSlowWatch();
-    setIdentifierBusy(false);
-    setPasswordBusy(false);
-    setProviderBusy(null);
-    // Route by THIS account's setup state: brand-new accounts land in the
-    // school-setup wizard; completed accounts go straight to the dashboard.
-    navigate(postAuthDestination((who?.email ?? identifier).toLowerCase()));
+      endSlowWatch();
+      setIdentifierBusy(false);
+      setPasswordBusy(false);
+      setProviderBusy(null);
+      // Route by THIS account's setup state: brand-new accounts land in the
+      // school-setup wizard; completed accounts go straight to the dashboard.
+      navigate(postAuthDestination((who?.email ?? identifier).toLowerCase()));
+    }, 800);
   };
 
   const submitIdentifier = () => {
@@ -229,7 +232,7 @@ export default function Login() {
         </p>
       }
     >
-      {pageLoading || slow || passwordBusy || identifierBusy || providerBusy != null ? (
+      {pageLoading || slow || passwordBusy || identifierBusy || providerBusy != null || navigating ? (
         <AuthLoader />
       ) : (
         <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
