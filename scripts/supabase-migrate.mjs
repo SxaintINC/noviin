@@ -2,10 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
 
-const env = fs.readFileSync("supabase.local", "utf8");
-const dbUrl = env.match(/^DB_URL=(.*)$/m)?.[1]?.trim();
+// The connection string comes from a project secret (SUPABASE_DB_URL) when one
+// is configured, otherwise from the local, gitignored supabase.local file.
+const env = fs.existsSync("supabase.local")
+  ? fs.readFileSync("supabase.local", "utf8")
+  : "";
+const dbUrl =
+  process.env.SUPABASE_DB_URL?.trim() || env.match(/^DB_URL=(.*)$/m)?.[1]?.trim();
 if (!dbUrl) {
-  console.error("NO DB_URL in supabase.local");
+  console.error(
+    "NO DB_URL — set SUPABASE_DB_URL, or add DB_URL=... to supabase.local",
+  );
   process.exit(1);
 }
 

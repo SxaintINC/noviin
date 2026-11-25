@@ -13,15 +13,20 @@ export type User = {
 const KEY = "nexus-session";
 const EXTRA_KEY = "nexus-signup-draft"; // read-only, for older sessions
 
+// Mirror of the stored session for embeds where localStorage throws.
+let memory: User | null = null;
+
 export function setCurrentUser(user: User) {
+  memory = user;
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ ...user, at: Date.now() }));
   } catch {
-    /* storage unavailable */
+    /* storage blocked — the in-memory session above still covers this tab */
   }
 }
 
 export function currentUser(): User | null {
+  if (memory) return memory;
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
@@ -46,6 +51,7 @@ export function currentUser(): User | null {
 }
 
 export function clearCurrentUser() {
+  memory = null;
   try {
     window.localStorage.removeItem(KEY);
   } catch {

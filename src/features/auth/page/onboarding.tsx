@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowCounterClockwise,
@@ -8,6 +8,7 @@ import {
   CaretLeft,
   CaretRight,
   Check,
+  List,
   Plus,
   WarningCircle,
   X,
@@ -35,8 +36,8 @@ import {
 import { clearCurrentUser, ensureSession } from "../../../shared/lib/session";
 import { supabase, supabaseReady } from "../../../shared/lib/supabase";
 
-
-// durable across devices and available to the API later.
+// Mirror the finished setup to the account's server profile so it is durable
+// across devices and available to the API later. Best-effort only.
 async function syncSetupToSupabase(data: Onboarding) {
   if (!supabaseReady) return;
   try {
@@ -68,13 +69,19 @@ async function syncSetupToSupabase(data: Onboarding) {
 }
 
 // ── SCHOOL SETUP CONSOLE ──────────────────────────────────────────────────────
-// Post-signup onboarding, styled like a logged-in admin console (the reference
-// screenshots): top bar with the session/term pill, billing chip, "Hi … /
-// Logged In As" block and LOG OUT; a console nav; then the setup checklist
-// sidebar and one editable table per step.
+// Post-signup onboarding styled like the logged-in admin console: top bar with
+// the session/term pill and billing chip, console nav, a setup checklist and
+// one editable table per step.
 //
-// The console is ALWAYS editable — finishing setup just shows a success
-// screen, it never locks the page. "Start over" wipes the saved wizard data.
+// Behaviour borrowed from the reference:
+//  • each step shows what's still missing ("You have to create 3 more terms")
+//  • "Save and Continue" stays greyed out until the step is valid
+//  • Back + "New …" toolbar sits above the table
+//  • on phones the checklist collapses into a "School setup menu" dropdown and
+//    table rows turn into stacked cards
+//
+// The console is ALWAYS editable — finishing setup shows a success screen, it
+// never locks the page. "Start over" wipes the saved wizard data.
 
 const FONT = "Inter, system-ui, -apple-system, sans-serif";
 
@@ -84,9 +91,80 @@ const STEP_HINTS: Record<number, string> = {
   0: "Name the academic session, set the term dates and mark the term you're currently in.",
   1: "The classes your school runs, with arms (A, B, C) where they exist.",
   2: "Subjects offered across the school, with short codes for report cards.",
-  3: "Assessments that make up a student's score — the marks should total 100.",
+  3: "Assessments that make up the student's score — the marks should total 100.",
   4: "Score bands that map to letter grades and remarks on report cards.",
   5: "Fee items you'll bill per term. You can add more later in Settings.",
+};
+
+const MIN_TERMS = 3;
+
+// ── VALIDATION ────────────────────────────────────────────────────────────────
+// One list of human-readable problems per step. Empty list = step is complete.
+
+function validateSetup(d: Onboarding): string[][] {
+  const plural = (n: number, w: string) => `${n} more ${w}${n === 1 ? "" : "s"}`;
+  const out: string[][] = STEP_LABELS.map(() => []);
+
+  // 0 — session & terms
+  const s = out[0];
+  const m = /^(\d{4})\/(\d{4})$/.exec(d.session.trim());
+  if (!m) s.push("Enter the session as two years, e.g. 2026/2027.");
+  else if (Number(m[2]) !== Number(m[1]) + 1) s.push("The second year should follow the first, e.g. 2026/2027.");
+  if (d.terms.length < MIN_TERMS) s.push(`You have to create ${plural(MIN_TERMS - d.terms.length, "term")}.`);
+  if (d.terms.some((t) => !t.name.trim() || !t.start || !t.end)) s.push("Every term needs a name, a start date and an end date.");
+  if (d.terms.some((t) => t.start && t.end && t.end <= t.start)) s.push("A term's end date must be after its start date.");
+  if (d.terms.length > 0 && !d.terms.some((t) => t.current)) s.push("Mark one term as the current term.");
+
+  // 1 — classes
+  if (d.classes.length === 0) out[1].push("Add at least one class.");
+  else if (d.classes.some((c) => !c.name.trim())) out[1].push("Every class needs a name.");
+
+  // 2 — subjects
+  if (d.subjects.length === 0) out[2].push("Add at least one subject.");
+  else {
+    if (d.subjects.some((x) => !x.name.trim() || !x.code.trim())) out[2].push("Every subject needs a name and a code.");
+    const codes = d.subjects.map((x) => x.code.trim()).filter(Boolean);
+    if (new Set(codes).size !== codes.length) out[2].push("Subject codes must be unique.");
+  }
+
+  // 3 — test types
+  const total = d.testTypes.reduce((sum, t) => sum + (Number(t.maxScore) || 0), 0);
+  if (d.testTypes.length === 0) out[3].push("Add at least one test type.");
+  else {
+    if (d.testTypes.some((t) => !t.name.trim())) out[3].push("Every test type needs a name.");
+    if (total !== 100) out[3].push(`Marks total ${total} — they must add up to 100.`);
+  }
+
+  // 4 — grading (integer bands that tile 0–100 with no gaps or overlaps)
+  if (d.grading.length === 0) out[4].push("Add at least one grade band.");
+  else {
+    if (d.grading.some((g) => !g.grade.trim())) out[4].push("Every band needs a grade letter.");
+    if (d.grading.some((g) => g.min > g.max)) out[4].push("A band's minimum can't be higher than its maximum.");
+    const sorted = [...d.grading].sort((a, b) => a.min - b.min);
+    const tiles =
+      sorted[0].min === 0 &&
+      sorted[sorted.length - 1].max === 100 &&
+      sorted.every((g, i) => i === 0 || g.min === sorted[i - 1].max + 1);
+    if (!tiles) out[4].push("Bands should cover 0–100 with no gaps or overlaps (e.g. 70–100, 60–69, …).");
+  }
+
+  // 5 — fees
+  if (d.fees.length === 0) out[5].push("Add at least one fee item.");
+  else {
+    if (d.fees.some((f) => !f.title.trim())) out[5].push("Every fee needs a title.");
+    if (d.fees.some((f) => !(Number(f.amount) > 0))) out[5].push("Every fee needs an amount greater than zero.");
+  }
+
+  return out;
+}
+
+const ROW_LABEL: Record<RowKind, string> = {
+  terms: "New term",
+  classes: "New class",
+  subjects: "New subject",
+  testTypes: "New test type",
+  grading: "New band",
+  fees: "New fee",
 };
 
 export default function Onboarding() {
@@ -98,13 +176,25 @@ export default function Onboarding() {
   const [data, setData] = useState<Onboarding>(() => loadOnboarding(accountKey) ?? defaultOnboarding());
   const [saved, setSaved] = useState(() => loadOnboarding(accountKey)?.done === true);
   const [bannerOpen, setBannerOpen] = useState(() => loadOnboarding(accountKey)?.done === true);
-  const [done, setDone] = useState(false); // brief "saving" state on Finish
+  const [finishing, setFinishing] = useState(false); // brief success screen on Finish
+  const [menuOpen, setMenuOpen] = useState(false); // mobile "School setup menu"
+  const [lastAdded, setLastAdded] = useState<string | null>(null);
 
   const step = Math.min(data.step, STEP_LABELS.length - 1);
+  const issues = useMemo(() => validateSetup(data), [data]);
+  const stepIssues = issues[step];
+  const stepValid = stepIssues.length === 0;
+  const firstInvalid = issues.findIndex((l) => l.length > 0);
 
   const persist = (next: Onboarding) => {
     setData(next);
     saveOnboarding(accountKey, next);
+  };
+
+  const goTo = (i: number) => {
+    persist({ ...data, step: i });
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const patch = (kind: RowKind, id: string, key: string, value: string | number | boolean) => {
@@ -124,7 +214,8 @@ export default function Onboarding() {
   const setSession = (session: string) => persist({ ...data, session });
 
   const addRow = (kind: RowKind) => {
-    const blank: Record<string, unknown> = { id: uid() };
+    const id = uid();
+    const blank: Record<string, unknown> = { id };
     if (kind === "terms") Object.assign(blank, { name: "", description: "", start: "", end: "", current: false });
     if (kind === "classes") Object.assign(blank, { name: "", level: "", arms: "" });
     if (kind === "subjects") Object.assign(blank, { name: "", code: "" });
@@ -132,36 +223,45 @@ export default function Onboarding() {
     if (kind === "grading") Object.assign(blank, { grade: "", min: 0, max: 0, remark: "" });
     if (kind === "fees") Object.assign(blank, { title: "", amount: 0, appliesTo: "All classes" });
     persist({ ...data, [kind]: [...(data[kind] as Array<Record<string, unknown>>), blank] });
+    setLastAdded(id); // the new row's first input grabs focus
   };
 
   const removeRow = (kind: RowKind, id: string) => {
-    persist({ ...data, [kind]: (data[kind] as Array<{ id: string }>).filter((r) => r.id !== id) });
+    const rows = data[kind] as Array<{ id: string; current?: boolean }>;
+    const removed = rows.find((r) => r.id === id);
+    let remaining = rows.filter((r) => r.id !== id);
+    // If the current term is deleted, promote the first remaining term.
+    if (kind === "terms" && removed?.current && remaining.length > 0) {
+      remaining = remaining.map((r, i) => ({ ...r, current: i === 0 }));
+    }
+    persist({ ...data, [kind]: remaining });
   };
 
   const next = () => {
+    if (!stepValid) return;
     if (step < STEP_LABELS.length - 1) {
-      persist({ ...data, step: step + 1 });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      goTo(step + 1);
       return;
     }
-    // Finish: mark done locally AND in the account's server profile (best-effort),
-    // flash the success screen, then return to the editable console.
+    // Finish: every step must be valid. Otherwise jump to the first one that isn't.
+    if (firstInvalid !== -1) {
+      goTo(firstInvalid);
+      return;
+    }
     markOnboardingDone(accountKey, data);
     void syncSetupToSupabase(data);
-    setDone(true);
+    setFinishing(true);
     setSaved(true);
     window.setTimeout(() => {
-      setDone(false);
+      setFinishing(false);
       setBannerOpen(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }, 1600);
   };
 
   const back = () => {
-    if (step > 0) {
-      persist({ ...data, step: step - 1 });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    if (step === 0) navigate("/home");
+    else goTo(step - 1);
   };
 
   const startOver = () => {
@@ -173,16 +273,14 @@ export default function Onboarding() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  if (done) {
+  if (finishing) {
     return (
       <AuthShell>
         <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh", textAlign: "center" }}>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
             <AnimatedCheck size={82} />
           </div>
-          <h1 style={{ fontSize: 27, fontWeight: 700, margin: 0, letterSpacing: "-0.4px" }}>
-            Setup complete.
-          </h1>
+          <h1 style={{ fontSize: 27, fontWeight: 700, margin: 0, letterSpacing: "-0.4px" }}>Setup complete.</h1>
           <p style={{ fontSize: 20, fontWeight: 600, color: C.muted, margin: "4px 0 30px" }}>
             Noviin is ready for the {data.session} session
           </p>
@@ -201,7 +299,7 @@ export default function Onboarding() {
           >
             <StatusPill tone="green">Workspace configured</StatusPill>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, width: "100%" }}>
-              <StatBox value={String(data.classes.length + data.subjects.length + data.terms.length)} label="Items configured" />
+              <StatBox value={String(data.terms.length)} label="Terms" />
               <StatBox value={String(data.classes.length)} label="Classes" />
               <StatBox value={String(data.subjects.length)} label="Subjects" />
               <StatBox value={String(data.grading.length)} label="Grade bands" />
@@ -218,13 +316,21 @@ export default function Onboarding() {
     );
   }
 
-  const currentTermName = data.terms.find((t) => t.current)?.name || "First term";
-  const totalRows = data.classes.length + data.subjects.length + data.terms.length;
+  const currentTermName = data.terms.find((t) => t.current)?.name || "No current term";
+  const totalRows = data.terms.length + data.classes.length + data.subjects.length +
+    data.testTypes.length + data.grading.length + data.fees.length;
+  const stepsDone = issues.filter((l) => l.length === 0).length;
+  const pct = Math.round((stepsDone / STEP_LABELS.length) * 100);
+  const kind = (["terms", "classes", "subjects", "testTypes", "grading", "fees"] as RowKind[])[step];
+  const isLast = step === STEP_LABELS.length - 1;
+
+  const stepProps: StepProps = { data, patch, removeRow, addRow, lastAdded };
 
   return (
     <AdminShell user={user} session={data.session} term={currentTermName}>
       {saved && bannerOpen && (
         <div
+          role="status"
           style={{
             display: "flex",
             alignItems: "center",
@@ -253,39 +359,30 @@ export default function Onboarding() {
       )}
 
       {/* Breadcrumb title, reference-style */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "0 4px 20px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "0 4px 18px" }}>
         <div>
-          <button
-            type="button"
-            onClick={() => navigate("/home")}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: 0, color: C.faint, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}
+          <span style={{ color: C.muted, fontSize: 15 }}>{data.session || "School setup"}</span>
+          <span style={{ color: C.faint, margin: "0 8px" }}>»</span>
+          <span
+            style={{
+              fontSize: 17,
+              fontWeight: 700,
+              letterSpacing: "1px",
+              textTransform: "uppercase",
+              borderBottom: `2px solid ${C.green}`,
+              paddingBottom: 6,
+            }}
           >
-            ← Back to dashboard
-          </button>
-          <div style={{ marginTop: 8 }}>
-            <span style={{ color: C.muted, fontSize: 15 }}>{data.session || "School setup"}</span>
-            <span style={{ color: C.faint, margin: "0 8px" }}>»</span>
-            <span
-              style={{
-                fontSize: 17,
-                fontWeight: 700,
-                letterSpacing: "1px",
-                textTransform: "uppercase",
-                borderBottom: `2px solid ${C.green}`,
-                paddingBottom: 6,
-              }}
-            >
-              {STEP_LABELS[step]}
-            </span>
-          </div>
+            {STEP_LABELS[step]}
+          </span>
         </div>
-        <StatusPill tone={saved ? "green" : "amber"}>
-          {saved ? "Setup complete" : `Step ${step + 1} of ${STEP_LABELS.length}`}
+        <StatusPill tone={saved && firstInvalid === -1 ? "green" : "amber"}>
+          {saved && firstInvalid === -1 ? "Setup complete" : `Step ${step + 1} of ${STEP_LABELS.length}`}
         </StatusPill>
       </div>
 
       <div className="admin-console" style={{ display: "flex", gap: 22, alignItems: "flex-start" }}>
-        {/* Checklist sidebar */}
+        {/* Checklist sidebar (collapses into a dropdown on phones) */}
         <aside
           className="admin-aside"
           style={{
@@ -300,49 +397,78 @@ export default function Onboarding() {
             top: 84,
           }}
         >
-          {STEP_LABELS.map((label, i) => {
-            const active = i === step;
-            return (
-              <button
-                key={label}
-                type="button"
-                className="nx-check-item"
-                onClick={() => persist({ ...data, step: i })}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                  borderLeft: `3px solid ${active ? C.green : "transparent"}`,
-                  padding: "11px 14px",
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                  fontSize: 13.5,
-                  fontWeight: active ? 700 : 500,
-                  color: active ? C.green : i < step ? C.ink : C.faint,
-                  textAlign: "left",
-                  animationDelay: `${i * 45}ms`,
-                }}
-              >
-                <CheckDot done={i < step} active={active} />
-                {label}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            className="aside-toggle"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+            style={{
+              alignItems: "center",
+              gap: 10,
+              width: "100%",
+              background: "none",
+              border: "none",
+              padding: "0 14px 12px",
+              cursor: "pointer",
+              fontFamily: "inherit",
+              fontSize: 13,
+              fontWeight: 700,
+              letterSpacing: "1px",
+              textTransform: "uppercase",
+              color: C.muted,
+            }}
+          >
+            <CaretDown size={14} weight="bold" style={{ transform: menuOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+            School setup menu
+          </button>
 
-          {/* Wizard progress bar */}
+          <div className={`aside-items${menuOpen ? " open" : ""}`}>
+            {STEP_LABELS.map((label, i) => {
+              const active = i === step;
+              const complete = issues[i].length === 0;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className="nx-check-item"
+                  aria-current={active ? "step" : undefined}
+                  onClick={() => goTo(i)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    width: "100%",
+                    background: "none",
+                    border: "none",
+                    borderLeft: `3px solid ${active ? C.green : "transparent"}`,
+                    padding: "11px 14px",
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                    fontSize: 13.5,
+                    fontWeight: active ? 700 : 500,
+                    color: active ? C.green : complete ? C.ink : C.faint,
+                    textAlign: "left",
+                    animationDelay: `${i * 45}ms`,
+                  }}
+                >
+                  <CheckDot done={complete} active={active} />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Progress is based on steps that are actually complete */}
           <div style={{ padding: "12px 14px 0" }}>
             <div style={{ fontSize: 11.5, color: C.faint, marginBottom: 6, fontWeight: 600 }}>
-              {Math.round(((step + 1) / STEP_LABELS.length) * 100)}% complete
+              {stepsDone} of {STEP_LABELS.length} steps complete
             </div>
             <div style={{ height: 5, borderRadius: 999, background: C.lineSoft, overflow: "hidden" }}>
               <div
                 className="nx-progress-fill"
                 style={{
                   height: "100%",
-                  width: `${((step + 1) / STEP_LABELS.length) * 100}%`,
+                  width: `${pct}%`,
                   background: `linear-gradient(90deg, ${C.green}, ${C.greenDark})`,
                   borderRadius: 999,
                 }}
@@ -351,9 +477,7 @@ export default function Onboarding() {
           </div>
 
           <div style={{ borderTop: `1px solid ${C.lineSoft}`, margin: "12px 14px 10px", paddingTop: 10, paddingLeft: 2 }}>
-            <div style={{ fontSize: 12, color: saved ? C.greenDark : C.faint, display: "flex", alignItems: "center", gap: 6, fontWeight: saved ? 600 : 500 }}>
-              {saved ? "All steps saved — edit anytime" : `${step + 1}/${STEP_LABELS.length} · saved automatically`}
-            </div>
+            <div style={{ fontSize: 12, color: C.faint, fontWeight: 500 }}>Saved automatically</div>
             <button
               type="button"
               onClick={startOver}
@@ -386,6 +510,7 @@ export default function Onboarding() {
           style={{
             flex: 1,
             minWidth: 0,
+            width: "100%",
             background: C.card,
             border: `1px solid ${C.lineSoft}`,
             borderRadius: 16,
@@ -396,61 +521,96 @@ export default function Onboarding() {
         >
           <p style={{ fontSize: 13, color: C.faint, margin: "0 0 16px", lineHeight: 1.5 }}>{STEP_HINTS[step]}</p>
 
-          {step === 0 && (
-            <StepSession
-              data={data}
-              patch={patch}
-              removeRow={removeRow}
-              addRow={addRow}
-              setCurrentTerm={setCurrentTerm}
-              setSession={setSession}
-            />
+          {/* Toolbar: Back | New … (as in the reference) */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={back}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                background: C.red,
+                border: "none",
+                borderRadius: 7,
+                padding: "9px 14px",
+                color: "#fff",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+                fontFamily: "inherit",
+              }}
+            >
+              <CaretLeft size={13} weight="bold" />
+              Back
+            </button>
+            <span aria-hidden style={{ width: 1, height: 30, background: C.line }} />
+            <AddRowButton label={ROW_LABEL[kind]} onClick={() => addRow(kind)} />
+          </div>
+
+          {/* What's still missing for this step */}
+          {stepIssues.length > 0 && (
+            <ul
+              role="alert"
+              style={{ listStyle: "none", margin: "0 0 14px", padding: 0, display: "flex", flexDirection: "column", gap: 5 }}
+            >
+              {stepIssues.map((msg) => (
+                <li key={msg} style={{ display: "flex", alignItems: "flex-start", gap: 7, fontSize: 13, color: C.red, lineHeight: 1.45 }}>
+                  <WarningCircle size={15} weight="fill" style={{ marginTop: 2, flexShrink: 0 }} />
+                  {msg}
+                </li>
+              ))}
+            </ul>
           )}
-          {step === 1 && <StepClasses data={data} patch={patch} removeRow={removeRow} addRow={addRow} />}
-          {step === 2 && <StepSubjects data={data} patch={patch} removeRow={removeRow} addRow={addRow} />}
-          {step === 3 && <StepTestTypes data={data} patch={patch} removeRow={removeRow} addRow={addRow} />}
-          {step === 4 && <StepGrading data={data} patch={patch} removeRow={removeRow} addRow={addRow} />}
-          {step === 5 && <StepFees data={data} patch={patch} removeRow={removeRow} addRow={addRow} />}
+
+          {step === 0 && <StepSession {...stepProps} setCurrentTerm={setCurrentTerm} setSession={setSession} />}
+          {step === 1 && <StepClasses {...stepProps} />}
+          {step === 2 && <StepSubjects {...stepProps} />}
+          {step === 3 && <StepTestTypes {...stepProps} />}
+          {step === 4 && <StepGrading {...stepProps} />}
+          {step === 5 && <StepFees {...stepProps} />}
 
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              marginTop: 22,
+              marginTop: 24,
               gap: 12,
+              flexWrap: "wrap",
             }}
           >
-            {step === 0 ? (
-              <span style={{ fontSize: 12.5, color: C.faint }}>
-                {totalRows} items configured so far
-              </span>
+            <span style={{ fontSize: 12.5, color: C.faint }}>{totalRows} items configured so far</span>
+            {stepValid ? (
+              <PrimaryButton onClick={next}>
+                {isLast ? "Finish setup" : "Save and Continue"}
+                <CaretRight size={14} weight="bold" />
+              </PrimaryButton>
             ) : (
               <button
                 type="button"
-                onClick={back}
+                disabled
+                aria-disabled
+                title="Fix the items above to continue"
                 style={{
-                  background: "none",
-                  border: "none",
-                  color: C.faint,
-                  fontSize: 13.5,
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  fontFamily: "inherit",
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: 6,
-                  padding: 0,
+                  gap: 8,
+                  background: C.lineSoft,
+                  border: "none",
+                  borderRadius: 999,
+                  padding: "12px 22px",
+                  color: C.faint,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: "not-allowed",
+                  fontFamily: "inherit",
                 }}
               >
-                <CaretLeft size={14} weight="bold" />
-                Back
+                {isLast ? "Finish setup" : "Save and Continue"}
+                <CaretRight size={14} weight="bold" />
               </button>
             )}
-            <PrimaryButton onClick={next} loading={done}>
-              {done ? "Saving…" : step === STEP_LABELS.length - 1 ? "Finish setup" : "Save and Continue"}
-              {!done && <CaretRight size={14} weight="bold" />}
-            </PrimaryButton>
           </div>
         </div>
       </div>
@@ -492,9 +652,8 @@ function CheckDot({ done, active }: { done: boolean; active: boolean }) {
 }
 
 // ── ADMIN CONSOLE SHELL ───────────────────────────────────────────────────────
-// The onboarding steps live inside a chrome that looks like the logged-in
-// admin console from the reference: school header, session/term pill, billing
-// chip, "Logged In As" block with LOG OUT, and the console nav.
+// School header, session/term pill, billing chip, "Logged In As" block with
+// LOG OUT, and the console nav (behind a hamburger on phones).
 
 type ShellUser = { name: string; role: string };
 
@@ -510,11 +669,13 @@ function AdminShell({
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
+  const [navOpen, setNavOpen] = useState(false);
   const logout = () => {
     clearCurrentUser();
     navigate("/login");
   };
   const nav = ["Dashboard", "Students", "Staff", "Finance", "Messaging", "Settings"];
+  const activeNav = "Settings"; // setup lives under Settings
 
   return (
     <div
@@ -555,7 +716,7 @@ function AdminShell({
             }}
           >
             <CalendarDots size={13} color={C.greenDark} />
-            Current: {session} ({term})
+            Current: {session || "—"} ({term})
           </span>
           <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 7 }}>
             <button
@@ -584,7 +745,7 @@ function AdminShell({
           </span>
         </div>
 
-        {/* Row 2 — school header + logged-in-as + log out */}
+        {/* Row 2 — school header + logged-in-as + log out (hamburger on phones) */}
         <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "2px 0 6px", flexWrap: "wrap" }}>
           <a href="/home" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 10 }}>
             <NoviinMark size={30} />
@@ -602,88 +763,125 @@ function AdminShell({
                 Logged In As: <span style={{ color: C.greenDark, fontWeight: 600 }}>{user.role}</span>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={logout}
-              style={{
-                background: C.white,
-                border: `1px solid ${C.line}`,
-                borderRadius: 8,
-                padding: "8px 14px",
-                fontSize: 12,
-                fontWeight: 700,
-                letterSpacing: "0.6px",
-                color: C.ink,
-                cursor: "pointer",
-                fontFamily: "inherit",
-              }}
-            >
-              LOG OUT
-            </button>
+            <LogoutButton onClick={logout} />
           </div>
+
+          <button
+            type="button"
+            className="admin-burger"
+            aria-label="Menu"
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen((o) => !o)}
+            style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", padding: 6, color: C.ink }}
+          >
+            {navOpen ? <X size={24} /> : <List size={24} />}
+          </button>
         </div>
 
         {/* Row 3 — console nav */}
-        <nav className="admin-nav" style={{ display: "flex", gap: 26, overflowX: "auto" }}>
-          {nav.map((item, i) => (
-            <span
-              key={item}
-              style={{
-                fontSize: 13,
-                fontWeight: i === 0 ? 700 : 600,
-                color: i === 0 ? C.greenDark : C.muted,
-                borderBottom: i === 0 ? `3px solid ${C.green}` : "3px solid transparent",
-                paddingBottom: 10,
-                whiteSpace: "nowrap",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                cursor: "default",
-              }}
-            >
-              {item}
-              {item === "Settings" && <CaretDown size={13} weight="bold" />}
-            </span>
-          ))}
+        <nav className={`admin-nav${navOpen ? " open" : ""}`} style={{ display: "flex", gap: 26 }}>
+          {nav.map((item) => {
+            const active = item === activeNav;
+            return (
+              <span
+                key={item}
+                style={{
+                  fontSize: 13,
+                  fontWeight: active ? 700 : 600,
+                  color: active ? C.greenDark : C.muted,
+                  borderBottom: active ? `3px solid ${C.green}` : "3px solid transparent",
+                  paddingBottom: 10,
+                  whiteSpace: "nowrap",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  cursor: "default",
+                }}
+              >
+                {item}
+                {item === "Settings" && <CaretDown size={13} weight="bold" />}
+              </span>
+            );
+          })}
+          <span className="admin-burger-only" style={{ paddingBottom: 12 }}>
+            <LogoutButton onClick={logout} />
+          </span>
         </nav>
       </header>
 
-      <div style={{ flex: 1, minWidth: 0, width: "100%", maxWidth: 1060, margin: "0 auto", padding: "22px 26px 0" }}>
+      <div style={{ flex: 1, minWidth: 0, width: "100%", maxWidth: 1060, margin: "0 auto", padding: "22px 26px 0", boxSizing: "border-box" }}>
         {children}
       </div>
 
       <style>{`
+        .admin-burger, .admin-burger-only, .aside-toggle { display: none; }
+        .admin-nav { overflow-x: auto; }
+
         @media (max-width: 760px) {
+          .admin-topbar { padding: 8px 16px 0 !important; }
+          .admin-hide-sm { display: none !important; }
+          .admin-burger { display: inline-flex; }
+          .admin-burger-only { display: inline-block; }
+          .admin-nav { display: none !important; flex-direction: column; gap: 14px !important; padding: 8px 0 12px; }
+          .admin-nav.open { display: flex !important; }
+
           .admin-console { flex-direction: column !important; }
-          .admin-aside { width: 100% !important; position: static !important; }
+          .admin-aside { width: 100% !important; position: static !important; box-sizing: border-box; }
+          .aside-toggle { display: flex; }
+          .aside-items { display: none; }
+          .aside-items.open { display: block; }
+
+          /* tables → stacked cards */
+          .rt-wrap { overflow: visible !important; }
+          .rt { min-width: 0 !important; }
+          .rt thead { display: none; }
+          .rt, .rt tbody, .rt tr, .rt td { display: block; width: 100%; box-sizing: border-box; }
+          .rt tr { border: 1px solid ${C.lineSoft}; border-radius: 12px; padding: 6px 8px; margin-bottom: 10px; }
+          .rt td { padding: 5px 0 !important; }
+          .rt td[data-label]::before {
+            content: attr(data-label);
+            display: block;
+            font-size: 11px; font-weight: 700; letter-spacing: 1px;
+            text-transform: uppercase; color: ${C.faint}; margin-bottom: 4px;
+          }
+          .rt input { width: 100% !important; box-sizing: border-box; }
+          .rt .row-actions { justify-content: flex-start !important; }
         }
       `}</style>
     </div>
   );
 }
 
-// ── STEP BODIES ───────────────────────────────────────────────────────────────
-// Each step is an editable table: inline inputs with add/remove row controls.
-
-function StepHead({ title, hint }: { title: string; hint?: string }) {
+function LogoutButton({ onClick }: { onClick: () => void }) {
   return (
-    <div style={{ marginBottom: 16 }}>
-      <h2 style={{ fontSize: 19, fontWeight: 700, margin: 0, letterSpacing: "-0.2px" }}>{title}</h2>
-      {hint && <p style={{ fontSize: 13, color: C.faint, margin: "6px 0 0" }}>{hint}</p>}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        background: C.white,
+        border: `1px solid ${C.line}`,
+        borderRadius: 8,
+        padding: "8px 14px",
+        fontSize: 12,
+        fontWeight: 700,
+        letterSpacing: "0.6px",
+        color: C.ink,
+        cursor: "pointer",
+        fontFamily: "inherit",
+      }}
+    >
+      LOG OUT
+    </button>
   );
 }
 
-function RowTable({
-  headers,
-  children,
-}: {
-  headers: string[];
-  children: React.ReactNode;
-}) {
+// ── STEP BODIES ───────────────────────────────────────────────────────────────
+// Each step is an editable table: inline inputs with add/remove row controls.
+
+function RowTable({ headers, children }: { headers: string[]; children: React.ReactNode }) {
   return (
-    <div style={{ overflowX: "auto" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 420 }}>
+    <div className="rt-wrap" style={{ overflowX: "auto" }}>
+      <table className="rt" style={{ width: "100%", borderCollapse: "collapse", minWidth: 420 }}>
         <thead>
           <tr>
             {headers.map((h) => (
@@ -703,12 +901,22 @@ function RowTable({
                 {h}
               </th>
             ))}
-            <th style={{ width: 76 }} />
+            <th style={{ width: 52 }} />
           </tr>
         </thead>
         <tbody>{children}</tbody>
       </table>
     </div>
+  );
+}
+
+function EmptyRow({ cols, text }: { cols: number; text: string }) {
+  return (
+    <tr>
+      <td colSpan={cols + 1} style={{ padding: "18px 8px", fontSize: 13.5, color: C.faint }}>
+        {text}
+      </td>
+    </tr>
   );
 }
 
@@ -718,22 +926,33 @@ function Cell({
   placeholder,
   type = "text",
   width,
+  label,
+  autoFocus,
+  invalid,
 }: {
   value: string | number;
   onChange: (v: string) => void;
   placeholder?: string;
   type?: string;
   width?: number;
+  label: string;
+  autoFocus?: boolean;
+  invalid?: boolean;
 }) {
   return (
     <input
       type={type}
       value={value}
       placeholder={placeholder}
+      aria-label={label}
+      aria-invalid={invalid || undefined}
+      autoFocus={autoFocus}
+      inputMode={type === "number" ? "numeric" : undefined}
       onChange={(e) => onChange(e.target.value)}
       style={{
         width: width ?? "100%",
-        border: `1px solid ${C.line}`,
+        boxSizing: "border-box",
+        border: `1px solid ${invalid ? C.red : C.line}`,
         borderRadius: 9,
         background: C.white,
         padding: "9px 10px",
@@ -750,33 +969,37 @@ function Cell({
 function RowActions({ onRemove }: { onRemove: () => void }) {
   return (
     <td style={{ padding: "7px 8px" }}>
-    <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-      <button
-        type="button"
-        aria-label="Remove row"
-        onClick={onRemove}
-        style={{
-          width: 28,
-          height: 28,
-          borderRadius: 8,
-          border: `1px solid ${C.line}`,
-          background: C.white,
-          color: C.red,
-          cursor: "pointer",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <X size={13} weight="bold" />
-      </button>
-    </div>
+      <div className="row-actions" style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+        <button
+          type="button"
+          aria-label="Remove row"
+          onClick={onRemove}
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            border: `1px solid ${C.line}`,
+            background: C.white,
+            color: C.red,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <X size={13} weight="bold" />
+        </button>
+      </div>
     </td>
   );
 }
 
-function Td({ children }: { children: React.ReactNode }) {
-  return <td style={{ padding: "7px 8px" }}>{children}</td>;
+function Td({ children, label }: { children: React.ReactNode; label?: string }) {
+  return (
+    <td data-label={label} style={{ padding: "7px 8px" }}>
+      {children}
+    </td>
+  );
 }
 
 type StepProps = {
@@ -784,33 +1007,37 @@ type StepProps = {
   patch: (kind: RowKind, id: string, key: string, value: string | number | boolean) => void;
   removeRow: (kind: RowKind, id: string) => void;
   addRow: (kind: RowKind) => void;
+  lastAdded: string | null;
 };
 
 function StepSession({
   data,
   patch,
   removeRow,
-  addRow,
+  lastAdded,
   setCurrentTerm,
   setSession,
 }: StepProps & {
   setCurrentTerm: (id: string) => void;
   setSession: (session: string) => void;
 }) {
+  const sessionOk = /^(\d{4})\/(\d{4})$/.test(data.session.trim());
   return (
     <>
-      <StepHead
-        title="Session and Term"
-        hint="Name the academic session and set the term dates. Mark the term you're currently in."
-      />
       <div style={{ maxWidth: 260, marginBottom: 16 }}>
+        <label style={{ display: "block", fontSize: 11, fontWeight: 700, letterSpacing: "1px", textTransform: "uppercase", color: C.faint, marginBottom: 6 }}>
+          Academic session
+        </label>
         <input
           value={data.session}
           placeholder="2026/2027"
+          aria-label="Academic session"
+          aria-invalid={!sessionOk || undefined}
           onChange={(e) => setSession(e.target.value)}
           style={{
             width: "100%",
-            border: `1px solid ${C.line}`,
+            boxSizing: "border-box",
+            border: `1px solid ${sessionOk ? C.line : C.red}`,
             borderRadius: 9,
             background: C.white,
             padding: "10px 12px",
@@ -822,177 +1049,170 @@ function StepSession({
           }}
         />
       </div>
-      <RowTable headers={["Name", "Description", "Start date", "End date", "Current"]}>
-        {data.terms.map((t) => (
-          <tr key={t.id}>
-            <Td>
-              <Cell value={t.name} placeholder="First term" onChange={(v) => patch("terms", t.id, "name", v)} />
-            </Td>
-            <Td>
-              <Cell value={t.description} placeholder="Optional" onChange={(v) => patch("terms", t.id, "description", v)} />
-            </Td>
-            <Td>
-              <Cell type="date" value={t.start} onChange={(v) => patch("terms", t.id, "start", v)} />
-            </Td>
-            <Td>
-              <Cell type="date" value={t.end} onChange={(v) => patch("terms", t.id, "end", v)} />
-            </Td>
-            <Td>
-              <button
-                type="button"
-                onClick={() => setCurrentTerm(t.id)}
-                style={{
-                  background: t.current ? C.greenWash : "transparent",
-                  border: `1px solid ${t.current ? C.greenWash : C.line}`,
-                  borderRadius: 999,
-                  padding: "5px 12px",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: t.current ? C.green : C.faint,
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {t.current ? "Current" : "Set current"}
-              </button>
-            </Td>
-            <RowActions onRemove={() => removeRow("terms", t.id)} />
-          </tr>
-        ))}
+      <RowTable headers={["Name", "Description", "Start date", "End date", "Current term"]}>
+        {data.terms.length === 0 && <EmptyRow cols={5} text="No terms created!" />}
+        {data.terms.map((t) => {
+          const badDates = !!t.start && !!t.end && t.end <= t.start;
+          return (
+            <tr key={t.id}>
+              <Td label="Name">
+                <Cell label="Term name" value={t.name} placeholder="First term" autoFocus={t.id === lastAdded} onChange={(v) => patch("terms", t.id, "name", v)} />
+              </Td>
+              <Td label="Description">
+                <Cell label="Term description" value={t.description} placeholder="Optional" onChange={(v) => patch("terms", t.id, "description", v)} />
+              </Td>
+              <Td label="Start date">
+                <Cell label="Start date" type="date" value={t.start} onChange={(v) => patch("terms", t.id, "start", v)} />
+              </Td>
+              <Td label="End date">
+                <Cell label="End date" invalid={badDates} value={t.end} onChange={(v) => patch("terms", t.id, "end", v)} />
+              </Td>
+              <Td label="Current term">
+                <button
+                  type="button"
+                  onClick={() => setCurrentTerm(t.id)}
+                  aria-pressed={t.current}
+                  style={{
+                    background: t.current ? C.greenWash : "transparent",
+                    border: `1px solid ${t.current ? C.greenWash : C.line}`,
+                    borderRadius: 999,
+                    padding: "5px 12px",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: t.current ? C.green : C.faint,
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {t.current ? "Current" : "Set current"}
+                </button>
+              </Td>
+              <RowActions onRemove={() => removeRow("terms", t.id)} />
+            </tr>
+          );
+        })}
       </RowTable>
-      <AddRowButton label="Add term" onClick={() => addRow("terms")} />
     </>
   );
 }
 
-function StepClasses({ data, patch, removeRow, addRow }: StepProps) {
+function StepClasses({ data, patch, removeRow, lastAdded }: StepProps) {
   return (
-    <>
-      <StepHead title="Classes" hint="The classes your school runs. Add class arms (A, B, C) as needed." />
-      <RowTable headers={["Class", "Level", "Arms"]}>
-        {data.classes.map((c) => (
-          <tr key={c.id}>
-            <Td>
-              <Cell value={c.name} placeholder="JSS 1" onChange={(v) => patch("classes", c.id, "name", v)} />
-            </Td>
-            <Td>
-              <Cell value={c.level} placeholder="Junior secondary" onChange={(v) => patch("classes", c.id, "level", v)} />
-            </Td>
-            <Td>
-              <Cell value={c.arms} placeholder="A, B" onChange={(v) => patch("classes", c.id, "arms", v)} />
-            </Td>
-            <RowActions onRemove={() => removeRow("classes", c.id)} />
-          </tr>
-        ))}
-      </RowTable>
-      <AddRowButton label="Add class" onClick={() => addRow("classes")} />
-    </>
+    <RowTable headers={["Class", "Level", "Arms"]}>
+      {data.classes.length === 0 && <EmptyRow cols={3} text="No classes created!" />}
+      {data.classes.map((c) => (
+        <tr key={c.id}>
+          <Td label="Class">
+            <Cell label="Class name" value={c.name} placeholder="JSS 1" autoFocus={c.id === lastAdded} onChange={(v) => patch("classes", c.id, "name", v)} />
+          </Td>
+          <Td label="Level">
+            <Cell label="Level" value={c.level} placeholder="Junior secondary" onChange={(v) => patch("classes", c.id, "level", v)} />
+          </Td>
+          <Td label="Arms">
+            <Cell label="Arms" value={c.arms} placeholder="A, B" onChange={(v) => patch("classes", c.id, "arms", v)} />
+          </Td>
+          <RowActions onRemove={() => removeRow("classes", c.id)} />
+        </tr>
+      ))}
+    </RowTable>
   );
 }
 
-function StepSubjects({ data, patch, removeRow, addRow }: StepProps) {
+function StepSubjects({ data, patch, removeRow, lastAdded }: StepProps) {
+  const codes = data.subjects.map((s) => s.code.trim());
   return (
-    <>
-      <StepHead title="Subjects" hint="Subjects offered across the school, with short codes for report cards." />
-      <RowTable headers={["Subject", "Code"]}>
-        {data.subjects.map((s) => (
+    <RowTable headers={["Subject", "Code"]}>
+      {data.subjects.length === 0 && <EmptyRow cols={2} text="No subjects created!" />}
+      {data.subjects.map((s) => {
+        const dup = !!s.code.trim() && codes.filter((c) => c === s.code.trim()).length > 1;
+        return (
           <tr key={s.id}>
-            <Td>
-              <Cell value={s.name} placeholder="Mathematics" onChange={(v) => patch("subjects", s.id, "name", v)} />
+            <Td label="Subject">
+              <Cell label="Subject name" value={s.name} placeholder="Mathematics" autoFocus={s.id === lastAdded} onChange={(v) => patch("subjects", s.id, "name", v)} />
             </Td>
-            <Td>
-              <Cell value={s.code} placeholder="MTH" width={110} onChange={(v) => patch("subjects", s.id, "code", v.toUpperCase())} />
+            <Td label="Code">
+              <Cell label="Subject code" value={s.code} placeholder="MTH" width={110} invalid={dup} onChange={(v) => patch("subjects", s.id, "code", v.toUpperCase())} />
             </Td>
             <RowActions onRemove={() => removeRow("subjects", s.id)} />
           </tr>
-        ))}
-      </RowTable>
-      <AddRowButton label="Add subject" onClick={() => addRow("subjects")} />
-    </>
+        );
+      })}
+    </RowTable>
   );
 }
 
-function StepTestTypes({ data, patch, removeRow, addRow }: StepProps) {
+function StepTestTypes({ data, patch, removeRow, lastAdded }: StepProps) {
   const total = data.testTypes.reduce((sum, t) => sum + (Number(t.maxScore) || 0), 0);
   return (
-    <>
-      <StepHead title="Test Types" hint="Assessments that make up a student's score. The marks should total 100." />
-      <RowTable headers={["Type", "Max score"]}>
-        {data.testTypes.map((t) => (
-          <tr key={t.id}>
-            <Td>
-              <Cell value={t.name} placeholder="1st CA" onChange={(v) => patch("testTypes", t.id, "name", v)} />
-            </Td>
-            <Td>
-              <Cell type="number" value={t.maxScore} width={110} onChange={(v) => patch("testTypes", t.id, "maxScore", Number(v) || 0)} />
-            </Td>
-            <RowActions onRemove={() => removeRow("testTypes", t.id)} />
-          </tr>
-        ))}
-        <tr>
-          <td style={{ padding: "9px 8px", fontSize: 13, fontWeight: 700, color: C.muted }}>Total</td>
-          <td style={{ padding: "9px 8px", fontSize: 13, fontWeight: 700, color: total === 100 ? C.green : C.amber }}>
-            {total} {total === 100 ? "✓" : "(should be 100)"}
-          </td>
-          <td />
+    <RowTable headers={["Type", "Max score"]}>
+      {data.testTypes.length === 0 && <EmptyRow cols={2} text="No test types created!" />}
+      {data.testTypes.map((t) => (
+        <tr key={t.id}>
+          <Td label="Type">
+            <Cell label="Test type name" value={t.name} placeholder="1st CA" autoFocus={t.id === lastAdded} onChange={(v) => patch("testTypes", t.id, "name", v)} />
+          </Td>
+          <Td label="Max score">
+            <Cell label="Max score" type="number" value={t.maxScore} width={110} onChange={(v) => patch("testTypes", t.id, "maxScore", Number(v) || 0)} />
+          </Td>
+          <RowActions onRemove={() => removeRow("testTypes", t.id)} />
         </tr>
-      </RowTable>
-      <AddRowButton label="Add test type" onClick={() => addRow("testTypes")} />
-    </>
+      ))}
+      <tr>
+        <td style={{ padding: "9px 8px", fontSize: 13, fontWeight: 700, color: C.muted }}>Total</td>
+        <td style={{ padding: "9px 8px", fontSize: 13, fontWeight: 700, color: total === 100 ? C.green : C.amber }}>
+          {total} {total === 100 ? "✓" : "(should be 100)"}
+        </td>
+        <td />
+      </tr>
+    </RowTable>
   );
 }
 
-function StepGrading({ data, patch, removeRow, addRow }: StepProps) {
+function StepGrading({ data, patch, removeRow, lastAdded }: StepProps) {
   return (
-    <>
-      <StepHead title="Grading" hint="Score bands that map to letter grades and remarks on report cards." />
-      <RowTable headers={["Grade", "Min %", "Max %", "Remark"]}>
-        {data.grading.map((g) => (
-          <tr key={g.id}>
-            <Td>
-              <Cell value={g.grade} placeholder="A" width={80} onChange={(v) => patch("grading", g.id, "grade", v.toUpperCase())} />
-            </Td>
-            <Td>
-              <Cell type="number" value={g.min} width={100} onChange={(v) => patch("grading", g.id, "min", Number(v) || 0)} />
-            </Td>
-            <Td>
-              <Cell type="number" value={g.max} width={100} onChange={(v) => patch("grading", g.id, "max", Number(v) || 0)} />
-            </Td>
-            <Td>
-              <Cell value={g.remark} placeholder="Excellent" onChange={(v) => patch("grading", g.id, "remark", v)} />
-            </Td>
-            <RowActions onRemove={() => removeRow("grading", g.id)} />
-          </tr>
-        ))}
-      </RowTable>
-      <AddRowButton label="Add band" onClick={() => addRow("grading")} />
-    </>
+    <RowTable headers={["Grade", "Min %", "Max %", "Remark"]}>
+      {data.grading.length === 0 && <EmptyRow cols={4} text="No grade bands created!" />}
+      {data.grading.map((g) => (
+        <tr key={g.id}>
+          <Td label="Grade">
+            <Cell label="Grade" value={g.grade} placeholder="A" width={80} autoFocus={g.id === lastAdded} onChange={(v) => patch("grading", g.id, "grade", v.toUpperCase())} />
+          </Td>
+          <Td label="Min %">
+            <Cell label="Minimum percent" type="number" invalid={g.min > g.max} value={g.min} width={100} onChange={(v) => patch("grading", g.id, "min", Number(v) || 0)} />
+          </Td>
+          <Td label="Max %">
+            <Cell label="Maximum percent" type="number" invalid={g.min > g.max} value={g.max} width={100} onChange={(v) => patch("grading", g.id, "max", Number(v) || 0)} />
+          </Td>
+          <Td label="Remark">
+            <Cell label="Remark" value={g.remark} placeholder="Excellent" onChange={(v) => patch("grading", g.id, "remark", v)} />
+          </Td>
+          <RowActions onRemove={() => removeRow("grading", g.id)} />
+        </tr>
+      ))}
+    </RowTable>
   );
 }
 
-function StepFees({ data, patch, removeRow, addRow }: StepProps) {
+function StepFees({ data, patch, removeRow, lastAdded }: StepProps) {
   return (
-    <>
-      <StepHead title="Fee" hint="Fee items you'll bill per term. You can add more later." />
-      <RowTable headers={["Title", "Amount (₦)", "Applies to"]}>
-        {data.fees.map((f) => (
-          <tr key={f.id}>
-            <Td>
-              <Cell value={f.title} placeholder="Tuition" onChange={(v) => patch("fees", f.id, "title", v)} />
-            </Td>
-            <Td>
-              <Cell type="number" value={f.amount} width={130} onChange={(v) => patch("fees", f.id, "amount", Number(v) || 0)} />
-            </Td>
-            <Td>
-              <Cell value={f.appliesTo} placeholder="All classes" onChange={(v) => patch("fees", f.id, "appliesTo", v)} />
-            </Td>
-            <RowActions onRemove={() => removeRow("fees", f.id)} />
-          </tr>
-        ))}
-      </RowTable>
-      <AddRowButton label="Add fee" onClick={() => addRow("fees")} />
-    </>
+    <RowTable headers={["Title", "Amount (₦)", "Applies to"]}>
+      {data.fees.length === 0 && <EmptyRow cols={3} text="No fees created!" />}
+      {data.fees.map((f) => (
+        <tr key={f.id}>
+          <Td label="Title">
+            <Cell label="Fee title" value={f.title} placeholder="Tuition" autoFocus={f.id === lastAdded} onChange={(v) => patch("fees", f.id, "title", v)} />
+          </Td>
+          <Td label="Amount (₦)">
+            <Cell label="Amount in naira" type="number" value={f.amount} width={130} onChange={(v) => patch("fees", f.id, "amount", Number(v) || 0)} />
+          </Td>
+          <Td label="Applies to">
+            <Cell label="Applies to" value={f.appliesTo} placeholder="All classes" onChange={(v) => patch("fees", f.id, "appliesTo", v)} />
+          </Td>
+          <RowActions onRemove={() => removeRow("fees", f.id)} />
+        </tr>
+      ))}
+    </RowTable>
   );
 }
 
@@ -1002,13 +1222,12 @@ function AddRowButton({ label, onClick }: { label: string; onClick: () => void }
       type="button"
       onClick={onClick}
       style={{
-        marginTop: 14,
         display: "inline-flex",
         alignItems: "center",
         gap: 7,
         background: C.ink,
         border: "none",
-        borderRadius: 999,
+        borderRadius: 7,
         padding: "9px 16px",
         color: "#FCFCFA",
         fontSize: 13,

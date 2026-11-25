@@ -10,6 +10,7 @@ import {
   TextField,
   PrimaryButton,
   AuthLoader,
+  AuthFormSkeleton,
   Spinner,
   C,
   APP_NAME,
@@ -74,11 +75,17 @@ export default function Login() {
   const slowStartTime = useRef<number | null>(null);
 
   // Page-load loader: shown for at least 2 seconds on mount so the form never
-  // flashes in before the hero is ready.
+  // flashes in before the hero is ready. It hands over to a form skeleton, so
+  // the real fields only appear once the page has genuinely settled.
   const [pageLoading, setPageLoading] = useState(true);
+  const [skeleton, setSkeleton] = useState(true);
   useEffect(() => {
-    const t = window.setTimeout(() => setPageLoading(false), 2000);
-    return () => window.clearTimeout(t);
+    const loader = window.setTimeout(() => setPageLoading(false), 2000);
+    const skel = window.setTimeout(() => setSkeleton(false), 2700);
+    return () => {
+      window.clearTimeout(loader);
+      window.clearTimeout(skel);
+    };
   }, []);
 
   const beginSlowWatch = () => {
@@ -195,7 +202,7 @@ export default function Login() {
     });
   };
 
-  const connectWithProvider = async (provider: string, _label: string) => {
+  const connectWithProvider = async (provider: string) => {
     if (busy) return;
     setError(undefined);
     setProviderBusy(provider);
@@ -234,6 +241,8 @@ export default function Login() {
     >
       {pageLoading || slow || passwordBusy || identifierBusy || providerBusy != null || navigating ? (
         <AuthLoader />
+      ) : skeleton ? (
+        <AuthFormSkeleton />
       ) : (
         <div style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}>
         {/* Centered brand + headline, Notion-style */}

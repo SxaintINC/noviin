@@ -30,6 +30,10 @@ export function authErrorMessage(e: unknown): string {
     case "user_already_exists":
     case "email_exists":
       return "An account with this email already exists. Try logging in instead.";
+    case "user_not_found":
+      return "No account exists for this email yet — create one to get started.";
+    case "email_address_invalid":
+      return "That email address doesn't look valid.";
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
       return "Too many attempts — wait a minute and try again.";
@@ -43,7 +47,10 @@ export function authErrorMessage(e: unknown): string {
       return "That password is too weak — use at least 8 characters with a mix of letters, numbers and symbols.";
     default: {
       const msg = err?.message ?? "";
+      if (/database error saving new user/i.test(msg))
+        return "Your Supabase project rejected the new account at the database level — run supabase/migrations/0004_repair_signup_trigger.sql in the SQL Editor to repair the signup trigger, then try again.";
       if (/invalid login credentials/i.test(msg)) return "Incorrect email or password.";
+      if (/email address .* is invalid|invalid email/i.test(msg)) return "That email address doesn't look valid.";
       if (/email not confirmed/i.test(msg)) return "Please verify your email first — check your inbox.";
       if (/already registered|already exists/i.test(msg)) return "An account with this email already exists. Try logging in instead.";
       if (/rate limit/i.test(msg)) return "Too many attempts — wait a minute and try again.";

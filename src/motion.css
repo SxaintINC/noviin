@@ -105,3 +105,63 @@
 .nx-check-item {
   animation: nx-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* ── SCROLL REVEALS ─────────────────────────────────────────────────────────
+   Elements marked .nx-reveal wait slightly low and transparent until
+   useScrollReveal sees them enter the viewport, then ease into place. Stagger
+   siblings with an inline `--nx-delay`. Never hides content permanently: the
+   hook reveals immediately for reduced-motion users. */
+.nx-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--nx-delay, 0ms);
+  will-change: opacity, transform;
+}
+.nx-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── SKELETON ────────────────────────────────────────────────────────────────
+   Placeholder blocks shown after the page loader has finished and before the
+   real content is ready. A light sweep runs across each block; reduced-motion
+   users get a static tint instead of the sweep. */
+.nx-skel {
+  position: relative;
+  overflow: hidden;
+  background: rgba(30, 35, 20, 0.07);
+}
+.nx-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.62) 50%,
+    transparent 100%
+  );
+  animation: nx-shimmer 1.35s ease-in-out infinite;
+}
+@keyframes nx-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-skel::after {
+    animation: none;
+    opacity: 0.4;
+  }
+}

@@ -9,6 +9,7 @@
 
 import React from "react";
 import { NoviinLoader } from "./NoviinLoader";
+import { NOVIIN_WORDMARK } from "./noviin-wordmark";
 import {
   Check,
   X,
@@ -58,17 +59,10 @@ export const APP_NAME = "Noviin";
 // Noviin mark: the slatted sphere, clipped to its disc. The clip id is unique
 // per instance so several marks can share a page without colliding.
 
-export function NoviinMark({ size = 30, color = C.ink }: { size?: number; color?: string }) {
+function NoviinMarkGlyph() {
   const clip = `noviin-disc-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="205 216 528 528"
-      role="img"
-      aria-label="Noviin"
-      style={{ color }}
-    >
+    <>
       <defs>
         <clipPath id={clip}>
           <circle cx="469" cy="480" r="259" />
@@ -92,6 +86,45 @@ export function NoviinMark({ size = 30, color = C.ink }: { size?: number; color?
         <path d="M200 648H368Q374 648 374 654V662Q374 668 380 668H508A6 6 0 0 1 508 680H200Z" />
         <rect x="355" y="713" width="235" height="80" rx="14" />
       </g>
+    </>
+  );
+}
+
+export function NoviinMark({ size = 30, color = C.ink }: { size?: number; color?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="205 216 528 528"
+      role="img"
+      aria-label="Noviin"
+      style={{ color }}
+    >
+      <NoviinMarkGlyph />
+    </svg>
+  );
+}
+
+// Full lockup: mark plus the "noviin" wordmark, drawn in the same 666×200
+// frame as public/noviin-lockup.svg so it inherits the current text colour.
+export function NoviinLogo({
+  height = 22,
+  color = C.ink,
+}: { height?: number; color?: string }) {
+  const width = (height * 666) / 200;
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox="-6 -50 666 200"
+      role="img"
+      aria-label={APP_NAME}
+      style={{ color, display: "block" }}
+    >
+      <g transform="translate(95 50) scale(0.3668) translate(-469 -480)">
+        <NoviinMarkGlyph />
+      </g>
+      <path transform="translate(262 0)" fill="currentColor" fillRule="evenodd" d={NOVIIN_WORDMARK} />
     </svg>
   );
 }
@@ -894,6 +927,61 @@ export function PageLoader({ messages }: { messages: string[] }) {
       <style>
         {"@keyframes nexusfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}"}
       </style>
+    </div>
+  );
+}
+
+// ── SKELETON ────────────────────────────────────────────────────────────────────
+// The placeholder that follows the loader: same surfaces as the real content,
+// shimmering until the data is ready. Login and signup fade into a form
+// skeleton; the dashboard fades into its own console skeleton.
+
+export function Skeleton({
+  width = "100%",
+  height = 12,
+  radius = 10,
+  style,
+}: {
+  width?: number | string;
+  height?: number | string;
+  radius?: number;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <div
+      className="nx-skel"
+      aria-hidden
+      style={{ width, height, borderRadius: radius, flexShrink: 0, ...style }}
+    />
+  );
+}
+
+// Stand-in for the login / signup form while the page settles.
+export function AuthFormSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading form"
+      style={{ maxWidth: 460, margin: "0 auto", paddingTop: "9vh" }}
+    >
+      <Skeleton width={26} height={26} radius={13} style={{ margin: "0 auto 26px" }} />
+      <Skeleton width="66%" height={26} radius={8} style={{ margin: "0 auto" }} />
+      <Skeleton width="44%" height={20} radius={8} style={{ margin: "12px auto 34px" }} />
+
+      <Skeleton width={92} height={11} radius={6} style={{ marginBottom: 9 }} />
+      <Skeleton height={46} radius={12} style={{ marginBottom: 18 }} />
+      <Skeleton height={44} radius={999} />
+
+      <div style={{ display: "flex", alignItems: "center", gap: 14, margin: "26px 0 20px" }}>
+        <Skeleton height={1} radius={0} style={{ flex: 1 }} />
+        <Skeleton width={92} height={10} radius={5} />
+        <Skeleton height={1} radius={0} style={{ flex: 1 }} />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <Skeleton height={44} radius={999} />
+        <Skeleton height={44} radius={999} />
+      </div>
     </div>
   );
 }

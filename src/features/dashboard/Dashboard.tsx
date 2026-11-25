@@ -48,7 +48,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 
-import { C, APP_NAME, Checkbox, NoviinMark, PrimaryButton, SERIF, StatusPill, Spinner } from "../../shared/ui/kit";
+import { AuthLoader, C, APP_NAME, Checkbox, NoviinMark, PrimaryButton, SERIF, Skeleton, StatusPill } from "../../shared/ui/kit";
 import { clearCurrentUser, currentUser, ensureSession, firstName, greeting } from "../../shared/lib/session";
 import {
   defaultOnboarding,
@@ -426,6 +426,127 @@ function SwitcherItem({
   );
 }
 
+// ── SKELETON ──────────────────────────────────────────────────────────────
+// The console's own surfaces as placeholders: sidebar, top bar, KPI cards and
+// the chart rows. Shown between the page loader and the real dashboard.
+
+function DashboardSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading dashboard"
+      style={{ minHeight: "100vh", background: C.paper, fontFamily: FONT, display: "flex" }}
+    >
+      {/* Sidebar */}
+      <div
+        className="dash-skel-side"
+        style={{
+          width: 244,
+          flexShrink: 0,
+          borderRight: `1px solid ${C.lineSoft}`,
+          padding: "24px 16px",
+          position: "sticky",
+          top: 0,
+          height: "100vh",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "0 4px 24px" }}>
+          <Skeleton width={38} height={38} radius={11} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Skeleton width="78%" height={12} radius={6} />
+            <Skeleton width="52%" height={9} radius={5} style={{ marginTop: 7 }} />
+          </div>
+        </div>
+        {[4, 3, 4, 2].map((rows, s) => (
+          <div key={s} style={{ marginBottom: 20 }}>
+            <Skeleton width={74} height={9} radius={5} style={{ margin: "0 12px 12px" }} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {Array.from({ length: rows }).map((_, i) => (
+                <Skeleton key={i} height={14} radius={7} style={{ margin: "0 12px" }} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Console */}
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+        <div
+          style={{
+            borderBottom: `1px solid ${C.lineSoft}`,
+            padding: "18px 26px",
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+          }}
+        >
+          <Skeleton height={38} radius={999} style={{ flex: 1, maxWidth: 380 }} />
+          <Skeleton width={36} height={36} radius={18} style={{ marginLeft: "auto" }} />
+          <Skeleton width={118} height={38} radius={999} />
+        </div>
+
+        <div className="dash-skel-main" style={{ padding: "26px 26px 60px" }}>
+          <Skeleton width={286} height={26} radius={8} />
+          <Skeleton width={368} height={12} radius={6} style={{ marginTop: 12 }} />
+
+          <div
+            className="dash-skel-stats"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(196px, 1fr))",
+              gap: 13,
+              margin: "24px 0 16px",
+            }}
+          >
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} height={110} radius={18} />
+            ))}
+          </div>
+
+          <div
+            className="dash-skel-row2"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)",
+              gap: 14,
+              marginBottom: 14,
+            }}
+          >
+            <Skeleton height={320} radius={20} />
+            <Skeleton height={320} radius={20} />
+          </div>
+
+          <div
+            className="dash-skel-row3"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr)",
+              gap: 14,
+            }}
+          >
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} height={252} radius={20} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @media (max-width: 1180px) {
+          .dash-skel-row2, .dash-skel-row3 { grid-template-columns: 1fr !important; }
+        }
+        @media (max-width: 900px) {
+          .dash-skel-side { display: none !important; }
+          .dash-skel-main { padding: 20px 16px 48px !important; }
+        }
+        @media (max-width: 560px) {
+          .dash-skel-stats { grid-template-columns: 1fr 1fr !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 // ── PAGE ──────────────────────────────────────────────────────────────────
 
 export default function Home() {
@@ -434,13 +555,22 @@ export default function Home() {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [seg, setSeg] = useState<Seg>("monthly");
   const [showTrendLine, setShowTrendLine] = useState(false);
-  // Branded splash while the session + setup state resolve.
+  // Branded splash while the session + setup state resolve, then a skeleton
+  // of the console itself before the panels fill in.
   const [checking, setChecking] = useState(true);
+  const [warmup, setWarmup] = useState(true);
 
   // Demo fallback identity — the console always shows a logged-in admin, like
   // the reference. Replace with a real auth guard when the API exists.
   const user = ensureSession();
   const d = useMemo(() => buildDashboardData(currentUser()?.email?.toLowerCase() ?? ""), []);
+
+  // The skeleton holds for a beat after the loader so the console never
+  // flickers in half-built.
+  useEffect(() => {
+    const t = window.setTimeout(() => setWarmup(false), 1700);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -511,29 +641,10 @@ export default function Home() {
     navigate("/login");
   };
 
-  // Resolve guard first: show a branded splash while the session + setup
-  // state resolve (and while redirecting to onboarding).
-  if (checking) {
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          background: C.paper,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 18,
-          fontFamily: "Inter, system-ui, -apple-system, sans-serif",
-        }}
-      >
-        <div className="nx-pop">
-          <NoviinMark size={44} />
-        </div>
-        <Spinner size={22} color={C.green} />
-      </div>
-    );
-  }
+  // Resolve guard first: the same loader the auth pages use, then the console
+  // skeleton while the dashboard settles (and while redirecting to onboarding).
+  if (checking) return <AuthLoader />;
+  if (warmup) return <DashboardSkeleton />;
 
   const initials = (user.name || user.email || "N")
     .split(/\s+/)
