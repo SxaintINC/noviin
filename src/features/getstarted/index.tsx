@@ -9,9 +9,9 @@ import {
   PrimaryButton,
   C,
   APP_NAME,
-} from "../../shared/ui/kit";
-import { setCurrentUser } from "../../shared/lib/session";
-import { postAuthDestination } from "../../shared/lib/onboarding-store";
+} from "@/components/kit";
+import { setCurrentUser } from "@/lib/session";
+import { postAuthDestination } from "@/lib/onboarding-store";
 
 type Step = "welcome" | "school" | "name" | "photo" | "done";
 
@@ -22,7 +22,7 @@ const STEPS: { id: Step; label: string }[] = [
   { id: "photo", label: "Photo" },
 ];
 
-export default function Getstarted() {
+export function GetstartedFeature() {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("welcome");
   const [schoolName, setSchoolName] = useState("");

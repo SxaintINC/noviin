@@ -6,11 +6,10 @@
 // and panels for academic performance (trend + optional trend line), grade
 // donut, subject ranking, attendance, fee collection, population, upcoming
 // exams and live activity. All numbers come from the seeded demo dataset
-// (lib/demo-data.ts), which derives from the school's onboarding data.
+// (utils/demo-data.ts), which derives from the school's setup data.
 
-// The router mounts this feature through the barrel: src/app imports
-// `Dashboard` from features/dashboard/page.tsx. Chart primitives live in
-// components/, seeded data in lib/.
+// src/app/home/page.tsx renders HomeFeature from this feature; chart
+// primitives live in components/, the seeded dataset in utils/.
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -48,16 +47,20 @@ import {
   X,
 } from "@phosphor-icons/react";
 
-import { AuthLoader, C, APP_NAME, Checkbox, NoviinMark, PrimaryButton, SERIF, Skeleton, StatusPill } from "../../shared/ui/kit";
-import { clearCurrentUser, currentUser, ensureSession, firstName, greeting } from "../../shared/lib/session";
+import { AuthLoader, C, APP_NAME, Checkbox, NoviinMark, PrimaryButton, SERIF, Skeleton, StatusPill } from "@/components/kit";
+import { clearCurrentUser, currentUser, ensureSession, firstName, greeting } from "@/lib/session";
 import {
   defaultOnboarding,
   loadOnboarding,
   markOnboardingDone,
-} from "../../shared/lib/onboarding-store";
-import { resumeSession, supabase, supabaseReady } from "../../shared/lib/supabase";
-import { buildDashboardData, type Seg } from "./lib/demo-data";
-import { Donut, HBars, MiniBars, Sparkline, TrendChart } from "./components/charts";
+} from "@/lib/onboarding-store";
+import { resumeSession, supabase, supabaseReady } from "@/lib/supabase";
+import { buildDashboardData, type Seg } from "@/features/dashboard/utils/demo-data";
+import { Donut } from "@/features/dashboard/components/Donut";
+import { HBars } from "@/features/dashboard/components/HBars";
+import { MiniBars } from "@/features/dashboard/components/MiniBars";
+import { Sparkline } from "@/features/dashboard/components/Sparkline";
+import { TrendChart } from "@/features/dashboard/components/TrendChart";
 
 const FONT = "Inter, system-ui, -apple-system, sans-serif";
 
@@ -549,7 +552,7 @@ function DashboardSkeleton() {
 
 // ── PAGE ──────────────────────────────────────────────────────────────────
 
-export default function Home() {
+export function HomeFeature() {
   const navigate = useNavigate();
   const [navOpen, setNavOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -619,7 +622,7 @@ export default function Home() {
         }
         if (!alive) return;
         if (needsSetup) {
-          navigate("/onboarding", { replace: true });
+          navigate("/setup", { replace: true });
           return;
         }
       }
@@ -1210,7 +1213,7 @@ export default function Home() {
                 })}
               </div>
               <button
-                onClick={() => navigate("/onboarding")}
+                onClick={() => navigate("/setup")}
                 style={{
                   marginTop: "auto",
                   alignSelf: "flex-start",

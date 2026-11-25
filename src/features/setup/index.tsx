@@ -22,7 +22,7 @@ import {
   PrimaryButton,
   SERIF,
   StatusPill,
-} from "../../../shared/ui/kit";
+} from "@/components/kit";
 import {
   STEP_LABELS,
   defaultOnboarding,
@@ -32,9 +32,9 @@ import {
   saveOnboarding,
   uid,
   type Onboarding,
-} from "../../../shared/lib/onboarding-store";
-import { clearCurrentUser, ensureSession } from "../../../shared/lib/session";
-import { supabase, supabaseReady } from "../../../shared/lib/supabase";
+} from "@/lib/onboarding-store";
+import { clearCurrentUser, ensureSession } from "@/lib/session";
+import { supabase, supabaseReady } from "@/lib/supabase";
 
 // Mirror the finished setup to the account's server profile so it is durable
 // across devices and available to the API later. Best-effort only.
@@ -69,7 +69,8 @@ async function syncSetupToSupabase(data: Onboarding) {
 }
 
 // ── SCHOOL SETUP CONSOLE ──────────────────────────────────────────────────────
-// Post-signup onboarding styled like the logged-in admin console: top bar with
+// The school setup app, served at /setup on the main site and at the root of
+// setup.noviin.com. Styled like the logged-in admin console: top bar with
 // the session/term pill and billing chip, console nav, a setup checklist and
 // one editable table per step.
 //
@@ -167,7 +168,7 @@ const ROW_LABEL: Record<RowKind, string> = {
   fees: "New fee",
 };
 
-export default function Onboarding() {
+export function SetupFeature() {
   const navigate = useNavigate();
   const user = ensureSession(); // demo identity so the console always shows a logged-in admin
   // The wizard belongs to the LOGGED-IN ACCOUNT — a fresh signup never sees

@@ -1,6 +1,6 @@
-import { postAuthDestination, resetOnboarding } from "../../../shared/lib/onboarding-store";
-import { setCurrentUser } from "../../../shared/lib/session";
-import { authErrorMessage, supabase, supabaseReady } from "../../../shared/lib/supabase";
+import { postAuthDestination, resetOnboarding } from "@/lib/onboarding-store";
+import { setCurrentUser } from "@/lib/session";
+import { authErrorMessage, supabase, supabaseReady } from "@/lib/supabase";
 
 const accountKeyOf = (email: string) => email.trim().toLowerCase();
 
@@ -25,7 +25,7 @@ import {
   TipBanner,
   StatusPill,
   C,
-} from "../../../shared/ui/kit";
+} from "@/components/kit";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 
 // ── PROGRESSIVE SIGNUP FLOW ───────────────────────────────────────────────────
@@ -173,7 +173,7 @@ const phoneDigitCount = (p: string) => p.replace(/\D/g, "").length;
 const LIVE = supabaseReady;
 const ACTIVE_FLOW = LIVE ? FLOW.filter((s) => s !== "verify") : FLOW;
 
-export default function Signup() {
+export function SignupFeature() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<Step>("email");

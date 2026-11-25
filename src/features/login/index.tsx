@@ -1,5 +1,5 @@
-import { postAuthDestination } from "../../../shared/lib/onboarding-store";
-import { setCurrentUser } from "../../../shared/lib/session";
+import { postAuthDestination } from "@/lib/onboarding-store";
+import { setCurrentUser } from "@/lib/session";
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -14,7 +14,7 @@ import {
   Spinner,
   C,
   APP_NAME,
-} from "../../../shared/ui/kit";
+} from "@/components/kit";
 import { CaretLeft, GoogleLogo, AppleLogo } from "@phosphor-icons/react";
 import {
   authErrorMessage,
@@ -22,7 +22,7 @@ import {
   oauthRedirect,
   supabase,
   supabaseReady,
-} from "../../../shared/lib/supabase";
+} from "@/lib/supabase";
 
 // ── NOTION-STYLE LOGIN ────────────────────────────────────────────────────────
 // One identifier field that accepts a school email OR a student reg number.
@@ -50,7 +50,7 @@ const ssoDomainOf = (id: string) => {
   return SSO_DOMAINS.includes(domain) ? domain : null;
 };
 
-export default function Login() {
+export function LoginFeature() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<Step>("identifier");

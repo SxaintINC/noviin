@@ -10,8 +10,8 @@ import {
   Target,
 } from "@phosphor-icons/react";
 
-import { Logo } from "../../shared/ui/kit";
-import SpotlightFrames from "../../components/originkit/ui/spotlight-frames";
+import { Logo } from "@/components/kit";
+import SpotlightFrames from "@/components/originkit/ui/SpotlightFrames";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -93,7 +93,7 @@ const STATS = [
   { value: 98, suffix: "%", label: "Retention" },
 ];
 
-export default function About() {
+export function AboutFeature() {
   const navigate = useNavigate();
   const root = useRef<HTMLDivElement>(null);
 

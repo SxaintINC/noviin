@@ -8,8 +8,8 @@
 // status chips, and a circle-check progress indicator.
 
 import React from "react";
-import { NoviinLoader } from "./NoviinLoader";
-import { NOVIIN_WORDMARK } from "./noviin-wordmark";
+import { NoviinLoader } from "@/components/NoviinLoader";
+import { NOVIIN_WORDMARK } from "@/lib/noviin-wordmark";
 import {
   Check,
   X,

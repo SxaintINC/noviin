@@ -81,7 +81,7 @@ export async function resumeSession(): Promise<boolean> {
   const user = data.session?.user;
   if (!user) return false;
   const meta = user.user_metadata ?? {};
-  const { setCurrentUser } = await import("./session");
+  const { setCurrentUser } = await import("@/lib/session");
   setCurrentUser({
     name: (meta.full_name as string) || (meta.name as string) || "",
     email: user.email ?? "",

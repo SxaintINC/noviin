@@ -5,7 +5,7 @@
 // names, subjects, grading bands and fees — so the dashboard always mirrors
 // the school that set it up.
 
-import { loadOnboarding, type GradeBand } from "../../../shared/lib/onboarding-store";
+import { loadOnboarding, type GradeBand } from "@/lib/onboarding-store";
 
 // Small deterministic PRNG — same seed, same numbers, every load.
 function mulberry32(seed: number) {

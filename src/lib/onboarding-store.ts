@@ -182,5 +182,5 @@ export function resetOnboarding(accountKey: string) {
 // Where a freshly authenticated user should land. Reads the CURRENT account's
 // onboarding state — not "anyone's" — so new signups get the wizard.
 export function postAuthDestination(accountKey: string): string {
-  return isOnboardingDone(accountKey) ? "/home" : "/onboarding";
+  return isOnboardingDone(accountKey) ? "/home" : "/setup";
 }

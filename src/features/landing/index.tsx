@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Logo, NoviinMark } from "../../shared/ui/kit";
-import { NoviinIntro } from "../../shared/ui/NoviinIntro";
-import SpinImage from "../../components/originkit/ui/spinimage";
-import UserCursor from "../../components/originkit/ui/usercursor";
-import SpotlightFrames from "../../components/originkit/ui/spotlight-frames";
+import { Logo, NoviinMark } from "@/components/kit";
+import { NoviinIntro } from "@/components/NoviinIntro";
+import SpinImage from "@/components/originkit/ui/SpinImage";
+import UserCursor from "@/components/originkit/ui/UserCursor";
+import SpotlightFrames from "@/components/originkit/ui/SpotlightFrames";
 import {
   CalendarBlank,
   CalendarCheck,
@@ -4908,7 +4908,7 @@ function ToggleSwitch({
 
 // ── ROOT ──────────────────────────────────────────────────────────────────────
 
-export default function Home() {
+export function LandingFeature() {
   const [intro, setIntro] = useState(true);
 
   useEffect(() => {

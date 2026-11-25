@@ -11,10 +11,10 @@ import {
   StatusPill,
   C,
   APP_NAME,
-} from "../../../shared/ui/kit";
-import { authErrorMessage, supabase, supabaseReady } from "../../../shared/lib/supabase";
+} from "@/components/kit";
+import { authErrorMessage, supabase, supabaseReady } from "@/lib/supabase";
 
-export default function ForgotPassword() {
+export function ForgotPasswordFeature() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
