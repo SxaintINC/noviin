@@ -6,15 +6,33 @@ import type { SquaresFour } from "@phosphor-icons/react";
 export type NavIcon = typeof SquaresFour;
 
 export type NavItem = {
+  kind?: "link";
   label: string;
   to: string;
   icon: NavIcon;
   badge?: string;
 };
 
+/** A column inside a folder's hover panel, e.g. People or Attendance. */
+export type NavSection = {
+  title: string;
+  icon: NavIcon;
+  items: NavItem[];
+};
+
+/** A rail entry that reveals its pages in a hover/focus panel. */
+export type NavFolder = {
+  kind: "folder";
+  label: string;
+  icon: NavIcon;
+  sections: NavSection[];
+};
+
+export type NavEntry = NavItem | NavFolder;
+
 export type NavGroup = {
   title: string;
-  items: NavItem[];
+  items: NavEntry[];
 };
 
 export type TableColumn = {

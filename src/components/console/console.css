@@ -150,7 +150,8 @@
     opacity 0.16s ease 0.06s;
 }
 
-/* Scrollable nav */
+/* Nav. Folders keep the rail short, so there is no scrollbar to show; a
+   hidden overflow remains only as a safety net on very short screens. */
 
 .nx-side-scroll {
   flex: 1;
@@ -158,18 +159,14 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 12px 20px 16px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.14) transparent;
+  scrollbar-width: none;
   transition: padding 0.34s var(--nx-ease);
 }
 
 .nx-side-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-
-.nx-side-scroll::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.14);
-  border-radius: 999px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .nx-group {
@@ -177,8 +174,8 @@
 }
 
 .nx-group + .nx-group {
-  margin-top: 18px;
-  padding-top: 18px;
+  margin-top: 22px;
+  padding-top: 22px;
 }
 
 .nx-group + .nx-group::before {
@@ -262,6 +259,224 @@
   font-size: 10.5px;
   font-weight: 700;
   transition: opacity 0.15s ease;
+}
+
+/* Folder trigger */
+
+.nx-folder {
+  position: relative;
+}
+
+.nx-folder-trigger {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nx-item-caret {
+  flex-shrink: 0;
+  max-width: 14px;
+  margin-left: 6px;
+  overflow: hidden;
+  color: var(--nx-faint);
+  transition:
+    transform 0.22s var(--nx-ease),
+    max-width 0.34s var(--nx-ease),
+    margin-left 0.34s var(--nx-ease),
+    opacity 0.16s ease;
+}
+
+.nx-folder-trigger.is-open .nx-item-caret {
+  transform: rotate(90deg);
+}
+
+/* Folder flyout (desktop) */
+
+.nx-fly {
+  position: fixed;
+  z-index: 62;
+  width: 302px;
+  padding: 6px;
+  border: 1px solid var(--nx-line);
+  border-radius: 18px;
+  background: var(--nx-white);
+  color: var(--nx-ink);
+  box-shadow:
+    0 2px 6px rgba(22, 21, 15, 0.04),
+    0 26px 64px rgba(22, 21, 15, 0.14);
+  animation: nx-fly-in 0.16s var(--nx-ease) both;
+}
+
+.nx-fly.is-wide {
+  width: 486px;
+}
+
+@keyframes nx-fly-in {
+  from {
+    opacity: 0;
+    transform: translateX(-5px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.nx-fly-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 6px 4px;
+  padding: 10px 6px 9px;
+  border-bottom: 1px solid var(--nx-line);
+}
+
+.nx-fly-title {
+  font-family: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.4px;
+  line-height: 1.1;
+}
+
+.nx-fly-count {
+  font-size: 10.5px;
+  color: var(--nx-faint);
+  white-space: nowrap;
+}
+
+.nx-fly-cols {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.nx-fly-col {
+  flex: 1 1 0;
+  min-width: 218px;
+}
+
+.nx-fly-col-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--nx-faint);
+}
+
+.nx-fly-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.nx-fly-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--nx-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.14s ease;
+}
+
+.nx-fly-link:hover {
+  background: var(--nx-paper);
+}
+
+.nx-fly-link.is-active {
+  background: var(--nx-greenWash);
+  font-weight: 600;
+}
+
+.nx-fly-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nx-line);
+  border-radius: 8px;
+  background: var(--nx-paper);
+  color: var(--nx-muted);
+}
+
+.nx-fly-link.is-active .nx-fly-icon {
+  border-color: transparent;
+  background: var(--nx-white);
+  color: var(--nx-green);
+}
+
+.nx-fly-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Folder accordion (phones) */
+
+.nx-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0 6px;
+  animation: nx-sub-in 0.18s var(--nx-ease) both;
+}
+
+.nx-sub-section + .nx-sub-section {
+  margin-top: 4px;
+}
+
+.nx-sub-title {
+  padding: 6px 10px 3px 38px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--nx-faint);
+}
+
+.nx-item.is-sub {
+  padding: 8px 10px 8px 38px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.nx-item.is-sub .nx-item-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.nx-item.is-sub .nx-item-label {
+  margin-left: 9px;
+  max-width: 150px;
+  opacity: 1;
+}
+
+@keyframes nx-sub-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Footer / account */
@@ -498,6 +713,12 @@
 
 [data-collapsed="true"] .nx-item-badge {
   display: none;
+}
+
+[data-collapsed="true"] .nx-item-caret {
+  max-width: 0;
+  margin-left: 0;
+  opacity: 0;
 }
 
 [data-collapsed="true"] .nx-side-foot {
@@ -1053,8 +1274,11 @@
   .nx-side-scroll,
   .nx-item,
   .nx-item-label,
+  .nx-item-caret,
   .nx-user-text,
-  .nx-pop {
+  .nx-pop,
+  .nx-fly,
+  .nx-sub {
     transition-duration: 0.001ms !important;
     animation-duration: 0.001ms !important;
   }

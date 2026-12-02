@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   CaretUpDown,
   FileText,
@@ -16,6 +16,7 @@ import { APP_NAME, NoviinLogo, NoviinMark } from "@/components/kit";
 import { clearCurrentUser, ensureSession } from "@/lib/session";
 import { supabase, supabaseReady } from "@/lib/supabase";
 import { NAV_GROUPS } from "./console-nav";
+import { SidebarFolderProvider } from "./SidebarFolder";
 import { SidebarGroup } from "./SidebarGroup";
 
 // Quick-create destinations. Each one is a real screen, so the menu never
@@ -44,6 +45,7 @@ export function Sidebar({
   onCloseMobile?: () => void;
 }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const user = ensureSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -159,9 +161,16 @@ export function Sidebar({
       </div>
 
       <div className="nx-side-scroll">
-        {NAV_GROUPS.map((group) => (
-          <SidebarGroup key={group.title} group={group} onNavigate={onNavigate} />
-        ))}
+        <SidebarFolderProvider key={pathname}>
+          {NAV_GROUPS.map((group) => (
+            <SidebarGroup
+              key={group.title}
+              group={group}
+              mobile={mobile}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </SidebarFolderProvider>
       </div>
 
       <div className="nx-side-foot">
