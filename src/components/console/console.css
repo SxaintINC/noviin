@@ -1,0 +1,1230 @@
+/* ── CONSOLE CHROME ─────────────────────────────────────────────────────────
+   A floating light navigation rail, a light content column, page heads, cards
+   and tables. Colours come from CSS variables set by ConsoleShell (kit
+   palette), so this file never hard-codes the brand. */
+
+.nx-console {
+  --nx-rail: 248px;
+  --nx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  min-height: 100vh;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+}
+
+.nx-console[data-collapsed="true"] {
+  --nx-rail: 76px;
+}
+
+/* ── SIDEBAR ─────────────────────────────────────────────────────────────── */
+
+.nx-side {
+  position: sticky;
+  top: 12px;
+  z-index: 40;
+  flex: 0 0 var(--nx-rail);
+  width: var(--nx-rail);
+  height: calc(100vh - 24px);
+  height: calc(100dvh - 24px);
+  margin: 12px 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  background: var(--nx-card);
+  border: 1px solid var(--nx-line);
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(22, 21, 15, 0.08);
+  color: var(--nx-ink);
+  transition:
+    width 0.34s var(--nx-ease),
+    flex-basis 0.34s var(--nx-ease);
+  will-change: width, flex-basis;
+}
+
+.nx-side-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 17px 12px 8px;
+}
+
+.nx-brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.16s ease;
+}
+
+.nx-brand:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.nx-brand-mark {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nx-ink);
+}
+
+.nx-brand-text {
+  min-width: 0;
+  max-width: 150px;
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    max-width 0.34s var(--nx-ease),
+    opacity 0.18s ease 0.08s;
+}
+
+.nx-brand-name,
+.nx-brand-role {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nx-brand-name {
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+  color: var(--nx-ink);
+}
+
+.nx-brand-role {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--nx-muted);
+}
+
+.nx-collapse {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nx-line);
+  border-radius: 9px;
+  background: var(--nx-white);
+  color: var(--nx-muted);
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    width 0.34s var(--nx-ease),
+    opacity 0.18s ease;
+}
+
+.nx-collapse:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--nx-ink);
+}
+
+/* Create action — an accent tile with a label that folds away */
+
+.nx-create-wrap {
+  position: relative;
+  flex-shrink: 0;
+  padding: 6px 16px 4px;
+}
+
+.nx-create {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--nx-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: gap 0.34s var(--nx-ease);
+}
+
+.nx-create-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: var(--nx-green);
+  color: var(--nx-white);
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+.nx-create:hover .nx-create-icon {
+  background: var(--nx-greenBright);
+}
+
+.nx-create:active .nx-create-icon {
+  transform: scale(0.95);
+}
+
+.nx-create-label {
+  flex: 1;
+  min-width: 0;
+  max-width: 140px;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 1;
+  transition:
+    max-width 0.34s var(--nx-ease),
+    opacity 0.16s ease 0.06s;
+}
+
+.nx-create-caret {
+  flex-shrink: 0;
+  max-width: 14px;
+  overflow: hidden;
+  color: var(--nx-faint);
+  opacity: 1;
+  transition:
+    max-width 0.34s var(--nx-ease),
+    opacity 0.15s ease;
+}
+
+/* Menu filter */
+
+.nx-side-search-wrap {
+  flex-shrink: 0;
+  max-height: 54px;
+  padding: 8px 16px 2px;
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    max-height 0.34s var(--nx-ease),
+    opacity 0.18s ease,
+    padding 0.34s var(--nx-ease);
+}
+
+.nx-side-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid var(--nx-line);
+  border-radius: 11px;
+  background: var(--nx-paper);
+  color: var(--nx-faint);
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.nx-side-search:focus-within {
+  border-color: rgba(0, 0, 0, 0.3);
+  background: var(--nx-white);
+}
+
+.nx-side-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--nx-ink);
+}
+
+.nx-side-search input::placeholder {
+  color: var(--nx-faint);
+}
+
+.nx-kbd {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 5px;
+  border: 1px solid var(--nx-line);
+  border-radius: 5px;
+  color: var(--nx-faint);
+}
+
+.nx-rail-search {
+  display: none;
+}
+
+/* Scrollable nav */
+
+.nx-side-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 16px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.14) transparent;
+  transition: padding 0.34s var(--nx-ease);
+}
+
+.nx-side-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.nx-side-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+}
+
+.nx-side-note {
+  padding: 12px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--nx-muted);
+}
+
+.nx-group {
+  margin-bottom: 2px;
+}
+
+.nx-group-label {
+  max-height: 30px;
+  padding: 12px 10px 6px;
+  overflow: hidden;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--nx-faint);
+  white-space: nowrap;
+  opacity: 1;
+  transition:
+    max-height 0.3s var(--nx-ease),
+    padding 0.3s var(--nx-ease),
+    opacity 0.16s ease;
+}
+
+.nx-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Nav item */
+
+.nx-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 10px;
+  border-radius: 11px;
+  color: var(--nx-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    margin 0.34s var(--nx-ease),
+    padding 0.34s var(--nx-ease);
+}
+
+.nx-item:hover {
+  background: rgba(0, 0, 0, 0.045);
+  color: var(--nx-ink);
+}
+
+.nx-item.is-active {
+  background: var(--nx-white);
+  color: var(--nx-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(22, 21, 15, 0.1), 0 6px 16px rgba(22, 21, 15, 0.05);
+}
+
+.nx-item-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nx-item-label {
+  flex: 1;
+  min-width: 0;
+  max-width: 160px;
+  margin-left: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transition:
+    max-width 0.34s var(--nx-ease),
+    margin-left 0.34s var(--nx-ease),
+    opacity 0.16s ease;
+}
+
+.nx-item-badge {
+  flex-shrink: 0;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--nx-greenWash);
+  color: var(--nx-green);
+  font-size: 10.5px;
+  font-weight: 700;
+  transition: opacity 0.15s ease;
+}
+
+/* Footer / account */
+
+.nx-side-foot {
+  flex-shrink: 0;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--nx-line);
+}
+
+.nx-user-wrap {
+  position: relative;
+}
+
+.nx-user {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.nx-user:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.nx-avatar {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: var(--nx-ink);
+  color: var(--nx-white);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.nx-user-text {
+  flex: 1;
+  min-width: 0;
+  max-width: 150px;
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    max-width 0.34s var(--nx-ease),
+    opacity 0.16s ease;
+}
+
+.nx-user-name,
+.nx-user-mail {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nx-user-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--nx-ink);
+}
+
+.nx-user-mail {
+  font-size: 10.5px;
+  color: var(--nx-muted);
+}
+
+.nx-user-caret {
+  flex-shrink: 0;
+  color: var(--nx-faint);
+  opacity: 1;
+  transition: opacity 0.15s ease;
+}
+
+/* Popovers shared by Create and the account menu */
+
+.nx-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.nx-pop {
+  position: absolute;
+  z-index: 61;
+  padding: 6px;
+  border: 1px solid var(--nx-line);
+  border-radius: 14px;
+  background: var(--nx-white);
+  color: var(--nx-ink);
+  box-shadow: 0 20px 48px rgba(22, 21, 15, 0.12);
+  animation: nx-pop-in 0.16s var(--nx-ease) both;
+}
+
+@keyframes nx-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nx-create-menu {
+  top: calc(100% + 6px);
+  left: 12px;
+  right: 12px;
+}
+
+.nx-account-menu {
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: 214px;
+}
+
+.nx-pop-title {
+  padding: 6px 10px 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--nx-faint);
+}
+
+.nx-pop-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--nx-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.nx-pop-item svg {
+  flex-shrink: 0;
+  color: var(--nx-muted);
+}
+
+.nx-pop-item:hover {
+  background: var(--nx-paper);
+}
+
+.nx-pop-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--nx-line);
+}
+
+/* Folded rail */
+
+[data-collapsed="true"] .nx-side-head {
+  justify-content: center;
+  gap: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+[data-collapsed="true"] .nx-brand {
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 4px;
+}
+
+[data-collapsed="true"] .nx-brand-text {
+  max-width: 0;
+  opacity: 0;
+}
+
+[data-collapsed="true"] .nx-collapse {
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-collapsed="true"] .nx-create-wrap {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+[data-collapsed="true"] .nx-create {
+  gap: 0;
+}
+
+[data-collapsed="true"] .nx-create-label {
+  max-width: 0;
+  opacity: 0;
+}
+
+[data-collapsed="true"] .nx-create-caret {
+  max-width: 0;
+  opacity: 0;
+}
+
+[data-collapsed="true"] .nx-create-menu {
+  top: 0;
+  left: calc(100% + 12px);
+  right: auto;
+  width: 220px;
+}
+
+[data-collapsed="true"] .nx-side-search-wrap {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+}
+
+[data-collapsed="true"] .nx-rail-search {
+  flex-shrink: 0;
+  width: 44px;
+  height: 40px;
+  margin: 6px auto 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nx-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--nx-muted);
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+[data-collapsed="true"] .nx-rail-search:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--nx-ink);
+}
+
+[data-collapsed="true"] .nx-side-scroll {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+[data-collapsed="true"] .nx-group {
+  position: relative;
+}
+
+[data-collapsed="true"] .nx-group-label {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+}
+
+[data-collapsed="true"] .nx-group + .nx-group {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+[data-collapsed="true"] .nx-group + .nx-group::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: var(--nx-line);
+}
+
+[data-collapsed="true"] .nx-item {
+  margin-left: 16px;
+  margin-right: 16px;
+  padding: 12px;
+  border-radius: 12px;
+}
+
+[data-collapsed="true"] .nx-item-label {
+  max-width: 0;
+  margin-left: 0;
+  opacity: 0;
+}
+
+[data-collapsed="true"] .nx-item-badge {
+  display: none;
+}
+
+[data-collapsed="true"] .nx-side-foot {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+[data-collapsed="true"] .nx-user {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+[data-collapsed="true"] .nx-user-text,
+[data-collapsed="true"] .nx-user-caret {
+  max-width: 0;
+  opacity: 0;
+}
+
+[data-collapsed="true"] .nx-account-menu {
+  left: 8px;
+}
+
+/* ── SHELL / TOP BAR ─────────────────────────────────────────────────────── */
+
+.nx-shell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 28px 10px;
+  background: color-mix(in srgb, var(--nx-paper) 86%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.nx-iconbtn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--nx-muted);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.nx-iconbtn:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--nx-ink);
+}
+
+.nx-topbar-menu {
+  display: none;
+}
+
+.nx-topbar-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-topbar-title strong {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nx-topbar-title span {
+  font-size: 11.5px;
+  color: var(--nx-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nx-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--nx-line);
+  background: var(--nx-white);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nx-muted);
+}
+
+.nx-topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.nx-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--nx-line);
+  background: var(--nx-white);
+  border-radius: 999px;
+  padding: 4px 12px 4px 4px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.nx-account:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.nx-account .nx-avatar {
+  width: 27px;
+  height: 27px;
+  border: 0;
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+  font-size: 10.5px;
+}
+
+.nx-account-name {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-main {
+  flex: 1;
+  min-width: 0;
+  padding: 18px 28px 64px 24px;
+}
+
+.nx-scrim {
+  display: none;
+}
+
+/* ── PAGE PARTS ──────────────────────────────────────────────────────────── */
+
+.nx-pagehead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.nx-pagehead h1 {
+  margin: 0;
+  font-family: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.6px;
+  color: var(--nx-ink);
+}
+
+.nx-pagehead p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--nx-muted);
+  max-width: 62ch;
+}
+
+.nx-pagehead-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nx-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.nx-tile {
+  background: var(--nx-white);
+  border: 1px solid var(--nx-line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.nx-tile-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--nx-faint);
+}
+
+.nx-tile-value {
+  margin-top: 8px;
+  font-family: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  color: var(--nx-ink);
+}
+
+.nx-tile-note {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--nx-muted);
+}
+
+.nx-card {
+  background: var(--nx-white);
+  border: 1px solid var(--nx-line);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  box-shadow: 0 10px 28px rgba(30, 35, 20, 0.04);
+  min-width: 0;
+}
+
+.nx-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.nx-card-title {
+  margin: 0;
+  font-family: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+  color: var(--nx-ink);
+}
+
+.nx-card-action {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nx-card-sub {
+  font-size: 12px;
+  color: var(--nx-faint);
+}
+
+/* ── TABLES ──────────────────────────────────────────────────────────────── */
+
+.nx-table-tools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.nx-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 210px;
+  flex: 0 1 280px;
+  padding: 7px 11px;
+  border: 1px solid var(--nx-line);
+  border-radius: 9px;
+  background: var(--nx-paper);
+  color: var(--nx-faint);
+}
+
+.nx-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--nx-ink);
+}
+
+.nx-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid var(--nx-line);
+  border-radius: 999px;
+  background: var(--nx-white);
+  color: var(--nx-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.nx-btn:hover {
+  background: rgba(0, 0, 0, 0.045);
+}
+
+.nx-btn.is-primary {
+  background: var(--nx-ink);
+  border-color: var(--nx-ink);
+  color: var(--nx-paper);
+}
+
+.nx-btn.is-primary:hover {
+  background: #2a2820;
+}
+
+.nx-table-wrap {
+  overflow-x: auto;
+}
+
+.nx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.nx-table th {
+  text-align: left;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--nx-line);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--nx-faint);
+  white-space: nowrap;
+}
+
+.nx-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--nx-line);
+  white-space: nowrap;
+  color: var(--nx-ink);
+}
+
+.nx-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.nx-table tbody tr:hover {
+  background: rgba(0, 0, 0, 0.018);
+}
+
+.nx-table .is-right {
+  text-align: right;
+}
+
+.nx-empty {
+  padding: 26px 4px;
+  font-size: 13px;
+  color: var(--nx-muted);
+}
+
+/* ── LIST ROWS (fees, calendar, settings) ────────────────────────────────── */
+
+.nx-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--nx-line);
+  font-size: 13px;
+}
+
+.nx-row:last-child {
+  border-bottom: 0;
+}
+
+.nx-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.nx-row-title {
+  font-weight: 600;
+  color: var(--nx-ink);
+}
+
+.nx-row-sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--nx-muted);
+}
+
+.nx-meter {
+  flex: 0 0 90px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--nx-blob);
+  overflow: hidden;
+}
+
+.nx-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--nx-green);
+}
+
+.nx-grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+/* ── MOBILE ──────────────────────────────────────────────────────────────── */
+
+@media (max-width: 1080px) {
+  .nx-grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .nx-side {
+    position: fixed;
+    left: 10px;
+    top: 10px;
+    bottom: 10px;
+    width: min(300px, calc(100vw - 20px));
+    height: auto;
+    margin: 0;
+    flex-basis: auto;
+    border-radius: 22px;
+    box-shadow: 0 28px 70px rgba(22, 21, 15, 0.16);
+    transform: translateX(calc(-100% - 16px));
+    transition: transform 0.32s var(--nx-ease);
+  }
+
+  .nx-console[data-mobile-open="true"] .nx-side {
+    transform: translateX(0);
+  }
+
+  .nx-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    border: 0;
+    background: rgba(22, 21, 15, 0.28);
+    backdrop-filter: blur(2px);
+    animation: nx-fade-in 0.2s ease both;
+  }
+
+  @keyframes nx-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .nx-topbar {
+    padding: 12px 16px 8px;
+  }
+
+  .nx-topbar-menu {
+    display: inline-flex;
+  }
+
+  .nx-topbar-collapse,
+  .nx-term,
+  .nx-account-name {
+    display: none;
+  }
+
+  .nx-main {
+    padding: 14px 14px 48px;
+  }
+}
+
+@media (max-width: 560px) {
+  .nx-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .nx-card {
+    padding: 15px 14px;
+  }
+
+  .nx-search {
+    flex-basis: 100%;
+  }
+}
+
+/* Respect reduced motion: the rail still works, it just doesn't glide. */
+@media (prefers-reduced-motion: reduce) {
+  .nx-side,
+  .nx-brand-text,
+  .nx-collapse,
+  .nx-create-label,
+  .nx-side-search-wrap,
+  .nx-group-label,
+  .nx-item,
+  .nx-item-label,
+  .nx-user-text,
+  .nx-pop {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}
