@@ -22,7 +22,7 @@ import type { NavGroup } from "./types/console.types";
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    title: "Main menu",
+    title: "Main",
     items: [
       { label: "Dashboard", to: "/home", icon: SquaresFour },
       { label: "Exams", to: "/exams", icon: FileText },
@@ -31,16 +31,11 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: "Academic",
+    title: "School",
     items: [
       { label: "Attendance", to: "/attendance", icon: CalendarCheck },
       { label: "Student population", to: "/student-population", icon: UsersThree },
       { label: "Staff attendance", to: "/staff-attendance", icon: ListChecks },
-    ],
-  },
-  {
-    title: "Management",
-    items: [
       { label: "Staff", to: "/staff", icon: GraduationCap },
       { label: "Classes", to: "/classes", icon: ChalkboardTeacher },
       { label: "Fees", to: "/fees", icon: Wallet },

@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   CaretUpDown,
   FileText,
   GearSix,
   GraduationCap,
-  MagnifyingGlass,
   Plus,
   SidebarSimple,
   SignOut,
@@ -13,7 +12,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 
-import { APP_NAME, NoviinMark } from "@/components/kit";
+import { APP_NAME, NoviinLogo, NoviinMark } from "@/components/kit";
 import { clearCurrentUser, ensureSession } from "@/lib/session";
 import { supabase, supabaseReady } from "@/lib/supabase";
 import { NAV_GROUPS } from "./console-nav";
@@ -27,9 +26,10 @@ const CREATE_ACTIONS = [
   { label: "Add staff", to: "/staff", icon: GraduationCap },
 ];
 
-// The admin sidebar: brand + school at the top, a Create action, a menu filter,
-// grouped routes, and the signed-in account at the bottom. On desktop it folds
-// into a floating icon rail; on phones the same panel slides in as a drawer.
+// The admin sidebar: a single-line brand, a Create action, three quiet nav
+// sections split by hairlines, and the signed-in account at the bottom. On
+// desktop it folds into a floating icon rail; on phones it slides in as a
+// drawer.
 export function Sidebar({
   collapsed,
   onToggleCollapse,
@@ -45,48 +45,8 @@ export function Sidebar({
 }) {
   const navigate = useNavigate();
   const user = ensureSession();
-  const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const searchRef = useRef<HTMLInputElement>(null);
-
-  // Focus the menu filter, expanding the rail first when it is collapsed.
-  const focusSearch = () => {
-    if (collapsed) {
-      onToggleCollapse();
-      window.setTimeout(() => searchRef.current?.focus(), 340);
-    } else {
-      searchRef.current?.focus();
-    }
-  };
-
-  // "/" focuses the menu filter, like the keyboard hint on the field.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const el = document.activeElement;
-      const typing =
-        el instanceof HTMLInputElement ||
-        el instanceof HTMLTextAreaElement ||
-        (el instanceof HTMLElement && el.isContentEditable);
-      if (event.key === "/" && !typing) {
-        event.preventDefault();
-        focusSearch();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // focusSearch closes over `collapsed`; re-bind when the rail changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [collapsed]);
-
-  const groups = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return NAV_GROUPS;
-    return NAV_GROUPS.map((group) => ({
-      ...group,
-      items: group.items.filter((item) => item.label.toLowerCase().includes(needle)),
-    })).filter((group) => group.items.length > 0);
-  }, [query]);
 
   const initials = (user.name || user.email || "N")
     .split(/\s+/)
@@ -111,19 +71,8 @@ export function Sidebar({
   return (
     <aside className="nx-side" aria-label="Console navigation">
       <div className="nx-side-head">
-        <Link
-          to="/home"
-          className="nx-brand"
-          onClick={onNavigate}
-          title={user.school?.trim() || APP_NAME}
-        >
-          <span className="nx-brand-mark">
-            <NoviinMark size={28} color="currentColor" />
-          </span>
-          <span className="nx-brand-text">
-            <span className="nx-brand-name">{user.school?.trim() || APP_NAME}</span>
-            <span className="nx-brand-role">{user.role?.trim() || "Administrator"}</span>
-          </span>
+        <Link to="/home" className="nx-brand" onClick={onNavigate} title={APP_NAME}>
+          {collapsed ? <NoviinMark size={28} /> : <NoviinLogo height={24} />}
         </Link>
 
         {mobile ? (
@@ -134,18 +83,20 @@ export function Sidebar({
             aria-label="Close menu"
             title="Close menu"
           >
-            <X size={15} weight="bold" />
+            <X size={16} weight="bold" />
           </button>
         ) : (
-          <button
-            type="button"
-            className="nx-collapse"
-            onClick={onToggleCollapse}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            <SidebarSimple size={15} />
-          </button>
+          !collapsed && (
+            <button
+              type="button"
+              className="nx-collapse"
+              onClick={onToggleCollapse}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+            >
+              <SidebarSimple size={16} />
+            </button>
+          )
         )}
       </div>
 
@@ -165,7 +116,6 @@ export function Sidebar({
             <Plus size={18} weight="bold" />
           </span>
           <span className="nx-create-label">Create</span>
-          <CaretUpDown size={12} weight="bold" className="nx-create-caret" />
         </button>
 
         {createOpen && (
@@ -208,43 +158,10 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="nx-side-search-wrap" aria-hidden={collapsed}>
-        <div className="nx-side-search">
-          <MagnifyingGlass size={13} />
-          <input
-            ref={searchRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search menu"
-            aria-label="Search menu"
-            tabIndex={collapsed ? -1 : undefined}
-          />
-          <span className="nx-kbd">/</span>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        className="nx-rail-search"
-        onClick={focusSearch}
-        aria-label="Search menu"
-        title="Search menu"
-      >
-        <MagnifyingGlass size={17} />
-      </button>
-
       <div className="nx-side-scroll">
-        {groups.map((group) => (
-          <SidebarGroup
-            key={group.title}
-            group={group}
-            collapsed={collapsed}
-            onNavigate={onNavigate}
-          />
+        {NAV_GROUPS.map((group) => (
+          <SidebarGroup key={group.title} group={group} onNavigate={onNavigate} />
         ))}
-        {query.trim() && groups.length === 0 && (
-          <div className="nx-side-note">No menu items match “{query.trim()}”.</div>
-        )}
       </div>
 
       <div className="nx-side-foot">
@@ -263,7 +180,7 @@ export function Sidebar({
             <span className="nx-avatar">{initials}</span>
             <span className="nx-user-text">
               <span className="nx-user-name">{user.name?.trim() || "Administrator"}</span>
-              <span className="nx-user-mail">{user.email || "Sign in to sync"}</span>
+              <span className="nx-user-mail">{user.role?.trim() || "Administrator"}</span>
             </span>
             <CaretUpDown size={12} weight="bold" className="nx-user-caret" />
           </button>
