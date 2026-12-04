@@ -188,6 +188,20 @@
   background: var(--nx-line);
 }
 
+/* Short laptop screens: tighten the section rhythm so every row still fits
+   and the hidden scroll fallback never has to scroll. */
+@media (max-height: 760px) and (min-width: 901px) {
+  .nx-side-scroll {
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+
+  .nx-group + .nx-group {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+}
+
 .nx-group-items {
   display: flex;
   flex-direction: column;
