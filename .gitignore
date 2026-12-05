@@ -28,3 +28,6 @@ dist-ssr
 *.sln
 *.sw?
 .originkit/
+
+# Local Supabase connection string (never commit)
+supabase.local

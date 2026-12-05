@@ -17,9 +17,17 @@ if (!dbUrl) {
 }
 
 const dir = "supabase/migrations";
+// Optional file names after the command run only those migrations, e.g.
+//   node scripts/supabase-migrate.mjs 0005_portal_academics.sql 0006_portal_accounts.sql
+// Useful on a database that already has the earlier tables but no
+// schema_migrations ledger (the 0001 files are not idempotent).
+const only = process.argv.slice(2).filter((arg) => arg.endsWith(".sql"));
 const files = fs
   .existsSync(dir)
-  ? fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+  ? fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".sql") && (!only.length || only.includes(f)))
+      .sort()
   : [];
 
 const client = new pg.Client({

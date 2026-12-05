@@ -16,6 +16,7 @@ import {
   APP_NAME,
 } from "@/components/kit";
 import { CaretLeft, GoogleLogo, AppleLogo } from "@phosphor-icons/react";
+import { loginEmailFor } from "@/lib/academics";
 import {
   authErrorMessage,
   OAUTH_PROVIDERS,
@@ -33,6 +34,9 @@ import {
 // operation that drags escalates to the full-page loader.
 
 type Step = "identifier" | "password";
+// Which workspace the credentials belong to. Admins keep the existing
+// setup-aware routing; teachers and students land in their own portals.
+type SignInRole = "admin" | "teacher" | "student";
 
 // Domains configured for SAML SSO in the demo. Replace with a real lookup.
 const SSO_DOMAINS = ["school.edu.ng", "staff.school.edu.ng"];
@@ -54,6 +58,7 @@ export function LoginFeature() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<Step>("identifier");
+  const [signInRole, setSignInRole] = useState<SignInRole>("admin");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
@@ -121,15 +126,25 @@ export function LoginFeature() {
 
   const finish = (who?: { name?: string; email?: string }) => {
     setNavigating(true);
+    const roleLabel =
+      signInRole === "student" ? "Student" : signInRole === "teacher" ? "Teacher" : "Administrator";
     window.setTimeout(() => {
-      setCurrentUser({ name: who?.name ?? "", email: who?.email ?? "", school: "", role: "" });
+      setCurrentUser({
+        name: who?.name ?? "",
+        email: who?.email ?? "",
+        school: "",
+        role: roleLabel,
+      });
       endSlowWatch();
       setIdentifierBusy(false);
       setPasswordBusy(false);
       setProviderBusy(null);
-      // Route by THIS account's setup state: brand-new accounts land in the
-      // school-setup wizard; completed accounts go straight to the dashboard.
-      navigate(postAuthDestination((who?.email ?? identifier).toLowerCase()));
+      const account = (who?.email ?? identifier).toLowerCase();
+      // Teachers and students own dedicated portals; admins route by THIS
+      // account's setup state (wizard first, then the console).
+      if (signInRole === "teacher") navigate("/teacher");
+      else if (signInRole === "student") navigate("/student");
+      else navigate(postAuthDestination(account));
     }, 800);
   };
 
@@ -178,15 +193,24 @@ export function LoginFeature() {
       window.setTimeout(() => finish({ email: identifier }), SIM_MS);
       return;
     }
-    if (!EMAIL_RE.test(identifier.trim())) {
-      // Live auth is email+password; reg numbers are a demo-only path.
-      endSlowWatch();
-      setPasswordBusy(false);
-      setError("Sign in with your school email — reg numbers work once your school enables SSO.");
-      return;
+    // Students type their registration number; auth needs the address tied to
+    // it, so resolve it on the server first (portal_login_email).
+    let email = identifier.trim();
+    if (!EMAIL_RE.test(email)) {
+      const resolved = await loginEmailFor(email);
+      if (!resolved) {
+        endSlowWatch();
+        setPasswordBusy(false);
+        setError(
+          "No account found for that registration number. Check it with the school office, or sign in with your email.",
+        );
+        return;
+      }
+      email = resolved;
     }
+
     const { data, error: err } = await supabase.auth.signInWithPassword({
-      email: identifier,
+      email,
       password,
     });
     if (err) {
@@ -198,7 +222,7 @@ export function LoginFeature() {
     const meta = data.user?.user_metadata ?? {};
     finish({
       name: (meta.full_name as string) || (meta.name as string) || "",
-      email: data.user?.email ?? identifier,
+      email: data.user?.email ?? email,
     });
   };
 
@@ -261,6 +285,57 @@ export function LoginFeature() {
         >
           Or choose another way to sign in.
         </p>
+
+        {/* ── ROLE: which workspace these credentials open ─────────────── */}
+        <div
+          className="nx-fade-up"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gap: 4,
+            background: C.blob,
+            borderRadius: 999,
+            padding: 4,
+            marginBottom: 26,
+            animationDelay: "150ms",
+          }}
+        >
+          {(
+            [
+              { key: "admin" as SignInRole, label: "School admin" },
+              { key: "teacher" as SignInRole, label: "Teacher" },
+              { key: "student" as SignInRole, label: "Student" },
+            ]
+          ).map((option) => {
+            const active = signInRole === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setSignInRole(option.key);
+                  setError(undefined);
+                }}
+                style={{
+                  border: "none",
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  fontSize: 12.5,
+                  fontWeight: active ? 650 : 500,
+                  color: active ? C.ink : C.muted,
+                  background: active ? C.white : "transparent",
+                  borderRadius: 999,
+                  padding: "9px 8px",
+                  boxShadow: active ? "0 2px 8px rgba(30,35,20,0.10)" : "none",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
 
         {/* ── STEP: IDENTIFIER (email / reg number / SSO) ──────────────── */}
         {at("identifier") && (

@@ -1,9 +1,10 @@
-// ── DASHBOARD DEMO DATA ───────────────────────────────────────────────────────
-// Placeholder analytics until the real backend exists. Everything is generated
-// from a fixed seed so numbers are stable across reloads (no jumping charts),
-// and it is derived from the school's actual onboarding data — their class
-// names, subjects, grading bands and fees — so the dashboard always mirrors
-// the school that set it up.
+// ── SCHOOL DEMO DATA ──────────────────────────────────────────────────────────
+// Placeholder analytics until the real backend exists, shared by the whole
+// admin console (dashboard, students, staff, classes, fees…). Everything is
+// generated from a fixed seed so numbers are stable across reloads (no jumping
+// charts), and it is derived from the school's actual setup data — their class
+// names, subjects, grading bands and fees — so every screen mirrors the school
+// that set it up.
 
 import { loadOnboarding, type GradeBand } from "@/lib/onboarding-store";
 
@@ -58,7 +59,15 @@ export type ActivityItem = {
   when: string;
 };
 
-export type DashboardData = ReturnType<typeof buildDashboardData>;
+export type StaffRow = {
+  id: string;
+  name: string;
+  role: string;
+  klass: string;
+  status: "present" | "late" | "absent";
+};
+
+export type SchoolData = ReturnType<typeof buildSchoolData>;
 
 const FIRST = [
   "Adaeze", "Chinedu", "Ifeoma", "Tunde", "Ngozi", "Emeka", "Aisha", "Yusuf",
@@ -72,7 +81,7 @@ const LAST = [
   "Afolabi", "Igwe", "Danjuma", "Ogun",
 ];
 
-export function buildDashboardData(accountKey?: string) {
+export function buildSchoolData(accountKey?: string) {
   const ob = accountKey ? loadOnboarding(accountKey) : null;
   const rnd = mulberry32(20260915);
 
@@ -177,6 +186,22 @@ export function buildDashboardData(accountKey?: string) {
   }));
   const staffCount = population.reduce((s, p) => s + p.staff, 0);
 
+  // ── Staff ─────────────────────────────────────────────────────────────────
+  // Form teachers per class plus a few support roles, from a separate seed so
+  // adding staff never shifts the student numbers above.
+  const staffRnd = mulberry32(77123);
+  const TITLES = ["Mrs.", "Mr.", "Ms.", "Dr."];
+  const SUPPORT = ["Subject teacher", "Bursar", "Librarian", "Counsellor", "Lab assistant"];
+  const staff: StaffRow[] = population.flatMap((p, ci) =>
+    Array.from({ length: Math.max(2, p.staff) }, (_, si) => ({
+      id: `NVS-${101 + ci * 10 + si}`,
+      name: `${TITLES[Math.floor(staffRnd() * TITLES.length)]} ${FIRST[Math.floor(staffRnd() * FIRST.length)]} ${LAST[Math.floor(staffRnd() * LAST.length)]}`,
+      role: si === 0 ? "Form teacher" : SUPPORT[Math.floor(staffRnd() * SUPPORT.length)],
+      klass: p.name,
+      status: staffRnd() > 0.93 ? "absent" : staffRnd() > 0.86 ? "late" : "present",
+    })),
+  );
+
   // ── Fees ──────────────────────────────────────────────────────────────────
   const perStudent = (ob?.fees ?? []).reduce((s, f) => s + (f.amount || 0), 0) || 85000;
   const expected = perStudent * students.length;
@@ -264,6 +289,7 @@ export function buildDashboardData(accountKey?: string) {
     stats,
     insight,
     staffCount,
+    staff,
     attendanceWeek,
     attendanceRate,
     population,

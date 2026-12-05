@@ -15,11 +15,14 @@ import {
   ChalkboardTeacher,
   ChartPie,
   ClipboardText,
+  Exam,
   FileText,
   GearSix,
   GraduationCap,
   ListChecks,
   SquaresFour,
+  Student,
+  Ticket,
   Users,
   UsersThree,
   Wallet,
@@ -37,6 +40,8 @@ const ACADEMICS: NavFolder = {
       icon: ChalkboardTeacher,
       items: [
         { label: "Exams", to: "/exams", icon: FileText },
+        { label: "Results", to: "/results", icon: Exam },
+        { label: "Scratch cards", to: "/scratch-cards", icon: Ticket },
         { label: "Question bank", to: "/question-bank", icon: ClipboardText },
         { label: "Classes", to: "/classes", icon: ChalkboardTeacher },
       ],
@@ -83,6 +88,13 @@ export const NAV_GROUPS: NavGroup[] = [
       SCHOOL,
       { label: "Fees", to: "/fees", icon: Wallet },
       { label: "Calendar", to: "/calendar", icon: CalendarDots },
+    ],
+  },
+  {
+    title: "Portals",
+    items: [
+      { label: "Teacher portal", to: "/teacher", icon: ChalkboardTeacher },
+      { label: "Student portal", to: "/student", icon: Student },
     ],
   },
   {

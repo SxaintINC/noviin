@@ -16,7 +16,6 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  Bell,
   BookOpen,
   CalendarBlank,
   CalendarCheck,
@@ -24,38 +23,30 @@ import {
   ChartBar,
   ChartPie,
   CaretRight,
-  CaretUpDown,
-  ChalkboardTeacher,
   ClipboardText,
   Clock,
   DownloadSimple,
   FileText,
-  GearSix,
   GraduationCap,
-  List,
-  ListChecks,
   Lightbulb,
-  MagnifyingGlass,
-  Plus,
-  SignOut,
-  SquaresFour,
   Stack,
   TrendUp,
   Users,
   UsersThree,
   Wallet,
-  X,
 } from "@phosphor-icons/react";
 
-import { AuthLoader, C, APP_NAME, Checkbox, NoviinMark, PrimaryButton, SERIF, Skeleton, StatusPill } from "@/components/kit";
-import { clearCurrentUser, currentUser, ensureSession, firstName, greeting } from "@/lib/session";
+import { ConsoleShell } from "@/components/console/ConsoleShell";
+import { AuthLoader, C, Checkbox, SERIF, Skeleton, StatusPill } from "@/components/kit";
+import { currentUser, ensureSession, firstName, greeting } from "@/lib/session";
+import { downloadCsv } from "@/lib/csv";
 import {
   defaultOnboarding,
   loadOnboarding,
   markOnboardingDone,
 } from "@/lib/onboarding-store";
 import { resumeSession, supabase, supabaseReady } from "@/lib/supabase";
-import { buildDashboardData, type Seg } from "@/features/dashboard/utils/demo-data";
+import { buildSchoolData, type Seg } from "@/lib/school-data";
 import { Donut } from "@/features/dashboard/components/Donut";
 import { HBars } from "@/features/dashboard/components/HBars";
 import { MiniBars } from "@/features/dashboard/components/MiniBars";
@@ -64,41 +55,6 @@ import { TrendChart } from "@/features/dashboard/components/TrendChart";
 
 const FONT = "Inter, system-ui, -apple-system, sans-serif";
 
-const NAV_SECTIONS: { title: string; items: { icon: typeof SquaresFour; label: string; active?: boolean }[] }[] = [
-  {
-    title: "Main menu",
-    items: [
-      { icon: SquaresFour, label: "Dashboard", active: true },
-      { icon: FileText, label: "Exams" },
-      { icon: ClipboardText, label: "Question bank" },
-      { icon: Users, label: "Students" },
-    ],
-  },
-  {
-    title: "Academic",
-    items: [
-      { icon: CalendarCheck, label: "Attendance" },
-      { icon: UsersThree, label: "Student population" },
-      { icon: ListChecks, label: "Staff attendance" },
-    ],
-  },
-  {
-    title: "Management",
-    items: [
-      { icon: GraduationCap, label: "Staff" },
-      { icon: ChalkboardTeacher, label: "Classes" },
-      { icon: Wallet, label: "Fees" },
-      { icon: CalendarDots, label: "Calendar" },
-    ],
-  },
-  {
-    title: "Insights",
-    items: [
-      { icon: ChartPie, label: "Reports" },
-      { icon: GearSix, label: "Settings" },
-    ],
-  },
-];
 
 // ── SMALL PIECES ──────────────────────────────────────────────────────────────
 
@@ -378,56 +334,6 @@ function PopulationRows({ population }: { population: { name: string; students: 
   );
 }
 
-function SwitcherItem({
-  icon: Icon,
-  label,
-  hint,
-  disabled,
-  onClick,
-}: {
-  icon: typeof GearSix;
-  label: string;
-  hint?: string;
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      role="menuitem"
-      disabled={disabled}
-      onClick={onClick}
-      style={{
-        width: "100%",
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        padding: "9px 10px",
-        borderRadius: 10,
-        border: "none",
-        background: "transparent",
-        color: disabled ? C.faint : C.ink,
-        fontSize: 13.5,
-        fontWeight: 500,
-        fontFamily: "inherit",
-        cursor: disabled ? "default" : "pointer",
-        textAlign: "left",
-        transition: "background 0.15s ease",
-      }}
-      onMouseEnter={(e) => {
-        if (!disabled) e.currentTarget.style.background = "rgba(0,0,0,0.045)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.background = "transparent";
-      }}
-    >
-      <Icon size={16} color={disabled ? C.faint : C.muted} />
-      <span style={{ flex: 1, minWidth: 0 }}>
-        {label}
-        {hint && <span style={{ display: "block", fontSize: 11, color: C.faint, marginTop: 1 }}>{hint}</span>}
-      </span>
-    </button>
-  );
-}
 
 // ── SKELETON ──────────────────────────────────────────────────────────────
 // The console's own surfaces as placeholders: sidebar, top bar, KPI cards and
@@ -554,8 +460,6 @@ function DashboardSkeleton() {
 
 export function HomeFeature() {
   const navigate = useNavigate();
-  const [navOpen, setNavOpen] = useState(false);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [seg, setSeg] = useState<Seg>("monthly");
   const [showTrendLine, setShowTrendLine] = useState(false);
   // Branded splash while the session + setup state resolve, then a skeleton
@@ -566,7 +470,7 @@ export function HomeFeature() {
   // Demo fallback identity — the console always shows a logged-in admin, like
   // the reference. Replace with a real auth guard when the API exists.
   const user = ensureSession();
-  const d = useMemo(() => buildDashboardData(currentUser()?.email?.toLowerCase() ?? ""), []);
+  const d = useMemo(() => buildSchoolData(currentUser()?.email?.toLowerCase() ?? ""), []);
 
   // The skeleton holds for a beat after the loader so the console never
   // flickers in half-built.
@@ -634,350 +538,21 @@ export function HomeFeature() {
   }, [navigate]);
 
   const school = user.school?.trim() || "Your school";
-  const fullName = user.name?.trim() || user.email?.split("@")[0] || "Admin";
-  const role = user.role?.trim() || "Super Administrator";
   const trend = d.buildTrend(seg);
-
-  const logout = () => {
-    clearCurrentUser();
-    if (supabaseReady) void supabase.auth.signOut().catch(() => {});
-    navigate("/login");
-  };
 
   // Resolve guard first: the same loader the auth pages use, then the console
   // skeleton while the dashboard settles (and while redirecting to onboarding).
   if (checking) return <AuthLoader />;
   if (warmup) return <DashboardSkeleton />;
 
-  const initials = (user.name || user.email || "N")
-    .split(/\s+/)
-    .map((w) => w.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
   const now = new Date();
   const today = `Today, ${now.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][now.getMonth()]}`;
 
   const spark = (seed: number) => trend.map((p, i) => 40 + ((i * (seed + 3)) % 9) + (p.score - 60) / 2);
 
-  const sidebar = (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: "24px 16px 20px", overflowY: "auto" }}>
-      {/* School switcher — brand tile + school name + role + up/down arrows */}
-      <div style={{ padding: "0 4px 16px", position: "relative" }}>
-        <button
-          onClick={() => setSwitcherOpen((v) => !v)}
-          aria-haspopup="menu"
-          aria-expanded={switcherOpen}
-          style={{
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            gap: 11,
-            padding: "9px 10px",
-            borderRadius: 14,
-            border: "none",
-            background: switcherOpen ? "rgba(0,0,0,0.05)" : "transparent",
-            cursor: "pointer",
-            fontFamily: "inherit",
-            textAlign: "left",
-            transition: "background 0.15s ease",
-          }}
-          onMouseEnter={(e) => {
-            if (!switcherOpen) e.currentTarget.style.background = "rgba(0,0,0,0.035)";
-          }}
-          onMouseLeave={(e) => {
-            if (!switcherOpen) e.currentTarget.style.background = "transparent";
-          }}
-        >
-          <span
-            aria-hidden
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 11,
-              background: C.ink,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <NoviinMark size={23} color={C.paper} />
-          </span>
-          <span style={{ minWidth: 0, flex: 1 }}>
-            <span
-              style={{
-                display: "block",
-                fontSize: 14,
-                fontWeight: 700,
-                color: C.ink,
-                lineHeight: 1.25,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {school}
-            </span>
-            <span
-              style={{
-                display: "block",
-                fontSize: 11.5,
-                color: C.muted,
-                lineHeight: 1.3,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {role}
-            </span>
-          </span>
-          <CaretUpDown size={13} weight="bold" color={C.faint} style={{ flexShrink: 0 }} />
-        </button>
-
-        {switcherOpen && (
-          <>
-            <div onClick={() => setSwitcherOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 60 }} />
-            <div
-              role="menu"
-              className="nx-menu"
-              style={{
-                position: "absolute",
-                top: "calc(100% + 8px)",
-                left: 0,
-                right: 0,
-                zIndex: 61,
-                background: C.white,
-                border: `1px solid ${C.lineSoft}`,
-                borderRadius: 16,
-                boxShadow: "0 18px 44px rgba(30,35,20,0.16)",
-                padding: 8,
-              }}
-            >
-              <div style={{ padding: "8px 10px 10px", borderBottom: `1px solid ${C.lineSoft}`, marginBottom: 6 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: C.ink }}>{school}</div>
-                <div style={{ fontSize: 11.5, color: C.muted, marginTop: 2 }}>
-                  {d.session} · {d.currentTerm} · <span style={{ color: C.amber, fontWeight: 700 }}>Trial</span>
-                </div>
-              </div>
-              <SwitcherItem icon={GearSix} label="School settings" onClick={() => setSwitcherOpen(false)} />
-              <SwitcherItem
-                icon={SquaresFour}
-                label="Switch school"
-                hint="Only one school on Trial"
-                disabled
-              />
-              <div style={{ height: 1, background: C.lineSoft, margin: "6px 4px" }} />
-              <SwitcherItem icon={SignOut} label="Log out" onClick={logout} />
-            </div>
-          </>
-        )}
-      </div>
-
-      <nav style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1 }}>
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.title}>
-            <div
-              style={{
-                fontSize: 10.5,
-                fontWeight: 700,
-                letterSpacing: "1.2px",
-                textTransform: "uppercase",
-                color: C.faint,
-                padding: "0 12px 8px",
-              }}
-            >
-              {section.title}
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              {section.items.map(({ icon: Icon, label, active }) => (
-                <button
-                  key={label}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 11,
-                    padding: "10px 12px",
-                    borderRadius: 12,
-                    border: "none",
-                    background: active ? C.greenWash : "transparent",
-                    color: active ? C.greenDark : C.muted,
-                    fontSize: 13.5,
-                    fontWeight: active ? 650 : 500,
-                    fontFamily: "inherit",
-                    cursor: "pointer",
-                    textAlign: "left",
-                    transition: "background 0.15s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!active) e.currentTarget.style.background = "rgba(0,0,0,0.04)";
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!active) e.currentTarget.style.background = "transparent";
-                  }}
-                >
-                  <Icon size={16} weight={active ? "fill" : "regular"} />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </nav>
-
-      <div
-        style={{
-          marginTop: 14,
-          borderTop: `1px solid ${C.lineSoft}`,
-          paddingTop: 14,
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <div
-          aria-hidden
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: "50%",
-            background: C.ink,
-            color: C.paper,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 12,
-            fontWeight: 700,
-            flexShrink: 0,
-          }}
-        >
-          {initials}
-        </div>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {fullName}
-          </div>
-          <div style={{ fontSize: 11.5, color: C.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {user.email || "Sign in to sync"}
-          </div>
-        </div>
-        <button
-          onClick={logout}
-          aria-label="Log out"
-          title="Log out"
-          style={{ border: "none", background: "transparent", color: C.muted, cursor: "pointer", padding: 7, borderRadius: 10, display: "flex" }}
-        >
-          <SignOut size={15} />
-        </button>
-      </div>
-
-      {/* Powered by — Fikri-style app attribution footer */}
-      <div
-        style={{
-          margin: "12px 10px 0",
-          borderTop: `1px solid ${C.lineSoft}`,
-          padding: "12px 0 0",
-          display: "flex",
-          alignItems: "center",
-          gap: 7,
-        }}
-      >
-        <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "1.1px", textTransform: "uppercase", color: C.faint }}>Powered by</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-          <NoviinMark size={14} color={C.ink} />
-          <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.2px", color: C.ink }}>{APP_NAME}</span>
-        </span>
-      </div>
-    </div>
-  );
-
   return (
-    <div style={{ minHeight: "100vh", background: C.paper, fontFamily: FONT, color: C.ink, display: "flex" }}>
-      <aside className="home-sidebar" style={{ width: 244, flexShrink: 0, borderRight: `1px solid ${C.lineSoft}`, background: C.paper, position: "sticky", top: 0, height: "100vh" }}>
-        {sidebar}
-      </aside>
-
-      {navOpen && (
-        <div onClick={() => setNavOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(22,21,15,0.35)", zIndex: 40 }}>
-          <aside
-            onClick={(e) => e.stopPropagation()}
-            style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: 268, background: C.paper, borderRight: `1px solid ${C.lineSoft}`, zIndex: 41 }}
-          >
-            <button
-              onClick={() => setNavOpen(false)}
-              aria-label="Close menu"
-              style={{ position: "absolute", top: 14, right: 14, border: "none", background: "transparent", cursor: "pointer", padding: 6, display: "flex", zIndex: 1 }}
-            >
-              <X size={18} color={C.muted} />
-            </button>
-            {sidebar}
-          </aside>
-        </div>
-      )}
-
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-        {/* Top bar — term pill, billing chip, logged-in-as, log out */}
-        <header
-          style={{
-            position: "sticky",
-            top: 0,
-            zIndex: 30,
-            background: "rgba(244,243,238,0.85)",
-            backdropFilter: "blur(10px)",
-            borderBottom: `1px solid ${C.lineSoft}`,
-            padding: "13px 26px",
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            flexWrap: "wrap",
-            rowGap: 8,
-          }}
-        >
-          <button className="home-menu-btn" onClick={() => setNavOpen(true)} aria-label="Open menu" style={{ display: "none", border: "none", background: "transparent", cursor: "pointer", padding: 6 }}>
-            <List size={20} color={C.ink} />
-          </button>
-
-          <div
-            className="home-search"
-            style={{
-              flex: 1,
-              maxWidth: 380,
-              display: "flex",
-              alignItems: "center",
-              gap: 9,
-              background: C.card,
-              border: `1px solid ${C.lineSoft}`,
-              borderRadius: 999,
-              padding: "9px 16px",
-              color: C.faint,
-            }}
-          >
-            <MagnifyingGlass size={15} />
-            <input
-              placeholder="Search exams, students, classes…"
-              style={{ border: "none", outline: "none", background: "transparent", font: "inherit", fontSize: 13.5, color: C.ink, width: "100%" }}
-            />
-          </div>
-
-          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
-            <button
-              aria-label="Notifications"
-              style={{ position: "relative", border: `1px solid ${C.lineSoft}`, background: C.card, width: 36, height: 36, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
-            >
-              <Bell size={16} color={C.ink} />
-              <span style={{ position: "absolute", top: 8, right: 9, width: 7, height: 7, borderRadius: "50%", background: C.red, border: `1.5px solid ${C.card}` }} />
-            </button>
-            <PrimaryButton onClick={() => navigate("/")}>
-              <Plus size={15} weight="bold" />
-              New exam
-            </PrimaryButton>
-          </div>
-        </header>
-
-        {/* Content */}
-        <main className="home-main" style={{ padding: "26px 26px 60px", minWidth: 0 }}>
+    <ConsoleShell>
+        <main className="home-main" style={{ padding: 0, minWidth: 0 }}>
           {/* Heading + actions */}
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
             <div>
@@ -990,6 +565,21 @@ export function HomeFeature() {
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
               <button
+                onClick={() =>
+                  downloadCsv(
+                    `noviin-overview-${d.session.replace("/", "-")}`,
+                    ["Metric", "Value"],
+                    [
+                      ["Session", d.session],
+                      ["Term", d.currentTerm],
+                      ["Students", d.stats.students.value],
+                      ["Average score", `${d.stats.avgScore.value}%`],
+                      ["Attendance rate", `${d.attendanceRate}%`],
+                      ["Fee collection", `${d.stats.feeRate.value}%`],
+                      ["Staff", d.staffCount],
+                    ],
+                  )
+                }
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -1090,7 +680,7 @@ export function HomeFeature() {
               pad={false}
               action={
                 <button
-                  onClick={() => navigate("/")}
+                  onClick={() => navigate("/exams")}
                   style={{ border: "none", background: "transparent", color: C.greenDark, fontSize: 13, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 3, fontFamily: "inherit", marginRight: 18 }}
                 >
                   View all <CaretRight size={14} weight="bold" />
@@ -1235,27 +825,21 @@ export function HomeFeature() {
             </Panel>
           </div>
         </main>
-      </div>
 
       <style>{`
         @media (max-width: 1180px) {
           .home-row2, .home-row4, .home-row5 { grid-template-columns: 1fr !important; }
           .home-row3 { grid-template-columns: 1fr 1fr !important; }
         }
-        @media (max-width: 640px) {
-          .home-search { display: none !important; }
-        }
         @media (max-width: 900px) {
-          .home-sidebar { display: none; }
-          .home-menu-btn { display: flex !important; }
           .home-row3 { grid-template-columns: 1fr !important; }
-          .home-main { padding: 20px 16px 48px !important; }
+          .home-main { padding: 0 !important; }
         }
         @media (max-width: 560px) {
           .home-stats { grid-template-columns: 1fr 1fr !important; }
         }
       `}</style>
-    </div>
+    </ConsoleShell>
   );
 }
 
