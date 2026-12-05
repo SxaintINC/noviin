@@ -258,7 +258,7 @@ export function StaffProfileFeature() {
                       fontWeight: 600,
                       color: C.greenDark,
                       background: C.greenWash,
-                      borderRadius: 999,
+                      borderRadius: "var(--radius-control)",
                       padding: "5px 11px",
                     }}
                   >

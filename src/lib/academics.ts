@@ -640,6 +640,7 @@ export async function loadStudentWorkspace(): Promise<StudentWorkspace | null> {
 export type StudentQuiz = {
   id: string;
   title: string;
+  subjectName?: string | null;
   durationMinutes: number | null;
   questions: {
     id: string;
@@ -647,6 +648,8 @@ export type StudentQuiz = {
     options: string[];
     marks: number;
     imageUrl: string | null;
+    /** Only present when a quiz is opened for review; students never receive it. */
+    answer?: string;
   }[];
 };
 

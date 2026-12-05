@@ -10,7 +10,7 @@ import { Choreography } from "@/features/landing/sections/hero";
 import { Capabilities } from "@/features/landing/sections/capabilities";
 import { Features } from "@/features/landing/sections/features";
 import { Latest } from "@/features/landing/sections/latest";
-import { Footer } from "@/features/landing/sections/footer";
+import { Footer, FooterCta } from "@/features/landing/sections/footer";
 import { MusicToggle } from "@/features/landing/sections/music";
 import { CookieBanner } from "@/features/landing/sections/cookies";
 
@@ -56,10 +56,22 @@ export function LandingFeature() {
     >
       <EdgeFilterDefs />
       <Navbar />
-      <Choreography />
-      <Capabilities />
-      <Features />
-      <Latest />
+      {/* The page surface slides over the fixed footer; the wrapper carries the
+          one-footer scroll reserve and the rounded seam the footer is revealed
+          from, plus the two bands that stretch while the page is moving. */}
+      <div className="r-page">
+        <Choreography />
+        <Capabilities />
+        <Features />
+        <Latest />
+        <FooterCta />
+        <div className="r-page-edge" aria-hidden>
+          <div className="r-band-stack">
+            <div className="r-band r-band--a" />
+            <div className="r-band r-band--b" />
+          </div>
+        </div>
+      </div>
       <Footer />
       <MusicToggle />
       <CookieBanner />

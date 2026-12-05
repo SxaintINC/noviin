@@ -265,7 +265,9 @@ export const LANDING_CSS = `
         .r-latest-grid { grid-template-columns: 1fr !important; gap: 16px !important; }
         .r-latest-grid > div { grid-column: span 1 !important; }
 
-        /* Footer */
+        /* Footer + its reveal seam */
+        .r-page-edge { height: 22px; border-radius: 0 0 20px 20px; }
+        .r-band { border-radius: 13px 13px 0 0; }
         .r-footer-cta { grid-template-columns: 1fr !important; gap: 40px !important; padding-bottom: 60px !important; }
         .r-footer-grid { grid-template-columns: 1fr !important; gap: 36px !important; }
         .r-footer-bottom { flex-direction: column-reverse !important; align-items: flex-start !important; gap: 22px !important; }
@@ -314,6 +316,53 @@ export const LANDING_CSS = `
       /* Capability description sits in the second column — cap its measure so
          it doesn't run the full width of the widened meta block */
       .r-cap-meta p { max-width: 640px; }
+
+      /* ── FOOTER REVEAL ─────────────────────────────────────────────
+         The footer is fixed to the bottom of the viewport and the page
+         surface above it slides up to uncover it. .r-page reserves exactly
+         one footer height of scroll (var written by the Footer component) so
+         the document ends with the footer fully exposed; .r-page-edge is the
+         rounded seam, and the two bands hang off it, stretched by scroll
+         energy (--nv-band) and springing back when the page stops. */
+      .r-page {
+        position: relative;
+        z-index: 2;
+        padding-bottom: var(--nv-footer-h, 480px);
+        /* The reserved strip above the footer is empty space, not page: leave
+           it transparent to clicks so the uncovered footer stays usable. */
+        pointer-events: none;
+      }
+      .r-page > * { pointer-events: auto; }
+      .r-page-edge {
+        position: relative;
+        height: 30px;
+        background: #E7E8EE;
+        border-radius: 0 0 26px 26px;
+      }
+      .r-band-stack {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: none;
+      }
+      .r-band {
+        border-radius: 16px 16px 0 0;
+        transition: none;
+      }
+      .r-band--a {
+        width: 97%;
+        height: calc(7px + var(--nv-band, 0px));
+        background: #2E6F5A;
+      }
+      .r-band--b {
+        width: 100%;
+        height: calc(6px + var(--nv-band, 0px) * 0.62);
+        background: #D9E2D6;
+      }
 
       /* ── FEATURES — maroon collage ───────────────────────────────── */
       .r-features-collage { --feature-scale: 1; }

@@ -42,14 +42,14 @@ export function BarChart({
               </b>
             </div>
             <div
-              style={{ height: 7, borderRadius: 999, background: C.blob, overflow: "hidden" }}
+              style={{ height: 7, borderRadius: "var(--radius-control)", background: C.blob, overflow: "hidden" }}
               role="presentation"
             >
               <div
                 style={{
                   width: `${width}%`,
                   height: "100%",
-                  borderRadius: 999,
+                  borderRadius: "var(--radius-control)",
                   background: color,
                   transition: "width 0.35s ease",
                 }}

@@ -418,7 +418,7 @@ export function SignupFeature() {
             style={{
               background: C.card,
               border: `1px solid ${C.lineSoft}`,
-              borderRadius: 18,
+              borderRadius: "var(--radius-card)",
               padding: "30px 28px",
               boxShadow: "0 20px 50px rgba(30,35,20,0.06)",
               display: "flex",

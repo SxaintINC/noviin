@@ -88,7 +88,7 @@ export function PortalShell({
               textTransform: "uppercase",
               color: C.greenDark,
               background: C.greenWash,
-              borderRadius: 999,
+              borderRadius: "var(--radius-control)",
               padding: "5px 11px",
             }}
           >
@@ -176,7 +176,7 @@ export function PortalShell({
                     color: active ? C.ink : C.muted,
                     background: active ? C.white : "transparent",
                     border: `1px solid ${active ? C.line : "transparent"}`,
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-control)",
                     padding: "7px 14px",
                     whiteSpace: "nowrap",
                     boxShadow: active ? "0 2px 8px rgba(30,35,20,0.08)" : "none",

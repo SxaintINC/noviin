@@ -104,7 +104,7 @@ function Delta({ v }: { v: number }) {
         fontWeight: 600,
         color: up ? C.green : C.red,
         background: up ? C.greenDarkWash : C.redWash,
-        borderRadius: 999,
+        borderRadius: "var(--radius-control)",
         padding: "2px 8px",
       }}
     >
@@ -134,12 +134,12 @@ function StatCard({
     <div
       className="nx-fade-up nx-lift"
       style={{
-        background: C.card,
-        border: `1px solid ${C.lineSoft}`,
-        borderRadius: 18,
-        padding: "18px 20px 14px",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius-card)",
+        padding: "20px",
         minWidth: 0,
-        boxShadow: "0 10px 28px rgba(30,35,20,0.04)",
+        boxShadow: "var(--shadow-card)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -147,7 +147,7 @@ function StatCard({
           style={{
             width: 30,
             height: 30,
-            borderRadius: 10,
+            borderRadius: "var(--radius-control)",
             background: C.greenWash,
             display: "flex",
             alignItems: "center",
@@ -166,13 +166,13 @@ function StatCard({
         <div style={{ minWidth: 0 }}>
           <div
             style={{
-              fontFamily: SERIF,
-              fontSize: 30,
-              fontWeight: 500,
-              letterSpacing: "-0.5px",
-              color: C.ink,
+              fontSize: 32,
+              fontWeight: 600,
+              letterSpacing: "-0.02em",
+              color: "var(--text)",
               lineHeight: 1.05,
               whiteSpace: "nowrap",
+              fontVariantNumeric: "tabular-nums",
             }}
           >
             <AnimatedValue text={value} />
@@ -205,12 +205,12 @@ function Panel({
     <div
       className="nx-fade-up nx-lift"
       style={{
-        background: C.card,
-        border: `1px solid ${C.lineSoft}`,
-        borderRadius: 20,
-        padding: pad === false ? 0 : "22px 24px",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius-card)",
+        padding: pad === false ? 0 : "20px",
         minWidth: 0,
-        boxShadow: "0 14px 34px rgba(30,35,20,0.04)",
+        boxShadow: "var(--shadow-card)",
         display: "flex",
         flexDirection: "column",
       }}
@@ -229,7 +229,7 @@ function Panel({
 
 function Segmented<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (k: T) => void }) {
   return (
-    <div style={{ display: "inline-flex", background: C.blob, borderRadius: 999, padding: 3 }}>
+    <div style={{ display: "inline-flex", background: C.blob, borderRadius: "var(--radius-control)", padding: 3 }}>
       {options.map((o) => (
         <button
           key={o.key}
@@ -242,7 +242,7 @@ function Segmented<T extends string>({ options, value, onChange }: { options: { 
             fontWeight: value === o.key ? 650 : 500,
             color: value === o.key ? C.ink : C.muted,
             background: value === o.key ? C.white : "transparent",
-            borderRadius: 999,
+            borderRadius: "var(--radius-control)",
             padding: "6px 14px",
             boxShadow: value === o.key ? "0 2px 8px rgba(30,35,20,0.10)" : "none",
             transition: "all 0.2s ease",
@@ -315,13 +315,13 @@ function PopulationRows({ population }: { population: { name: string; students: 
       {population.map((p) => (
         <div key={p.name} style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: C.ink, width: 64, flexShrink: 0 }}>{p.name}</span>
-          <div style={{ flex: 1, height: 9, borderRadius: 999, background: C.blob, overflow: "hidden" }}>
+          <div style={{ flex: 1, height: 9, borderRadius: "var(--radius-control)", background: C.blob, overflow: "hidden" }}>
             <div
               className="nx-bar-x"
               style={{
                 width: `${(p.students / total) * 100}%`,
                 height: "100%",
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 background: `linear-gradient(90deg, ${C.green}, ${C.greenBright})`,
               }}
             />
@@ -586,7 +586,7 @@ export function HomeFeature() {
                   gap: 7,
                   background: C.card,
                   border: `1px solid ${C.lineSoft}`,
-                  borderRadius: 999,
+                  borderRadius: "var(--radius-control)",
                   padding: "10px 16px",
                   fontSize: 13,
                   fontWeight: 600,
@@ -752,8 +752,8 @@ export function HomeFeature() {
                 {d.classAvgs.slice(0, 3).map((c) => (
                   <div key={c.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                     <span style={{ color: C.muted, flex: 1 }}>{c.name}</span>
-                    <div style={{ width: 84, height: 6, borderRadius: 999, background: C.blob, overflow: "hidden" }}>
-                      <div style={{ width: `${c.avg}%`, height: "100%", background: C.green, borderRadius: 999 }} />
+                    <div style={{ width: 84, height: 6, borderRadius: "var(--radius-control)", background: C.blob, overflow: "hidden" }}>
+                      <div style={{ width: `${c.avg}%`, height: "100%", background: C.green, borderRadius: 10 }} />
                     </div>
                     <b style={{ minWidth: 32, textAlign: "right" }}>{c.avg}%</b>
                   </div>

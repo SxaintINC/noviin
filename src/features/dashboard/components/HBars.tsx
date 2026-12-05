@@ -23,7 +23,7 @@ export function HBars({
                 fontWeight: 600,
                 color: r.trend >= 0 ? C.green : C.red,
                 background: r.trend >= 0 ? C.greenDarkWash : C.redWash,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "2px 8px",
               }}
             >
@@ -31,13 +31,13 @@ export function HBars({
             </span>
             <b style={{ fontSize: 13.5, fontWeight: 700, minWidth: 34, textAlign: "right" }}>{r.avg}%</b>
           </div>
-          <div style={{ height: 9, borderRadius: 999, background: C.blob, overflow: "hidden" }}>
+          <div style={{ height: 9, borderRadius: "var(--radius-control)", background: C.blob, overflow: "hidden" }}>
             <div
               className="nx-bar-x"
               style={{
                 height: "100%",
                 width: `${(r.avg / max) * 100}%`,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 background: `linear-gradient(90deg, ${C.green}, ${C.greenBright})`,
                 transition: "width 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
                 animationDelay: `${rows.findIndex((x) => x.name === r.name) * 90}ms`,

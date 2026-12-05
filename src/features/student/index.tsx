@@ -4,7 +4,7 @@
 // sheet, the quizzes they can sit (timed, paginated, flaggable), and the exam
 // timetable. A new Activity tab logs quiz attempts and anti-cheat violations.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -86,12 +86,17 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
   const [activeQuiz, setActiveQuiz] = useState<StudentQuiz | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [flagged, setFlagged] = useState<Set<string>>(new Set());
-  const [quizBusy, setQuizBusy] = useState(false);
+  const [quizBusy, setQuizBusy] = useState<string | null>(null);
   const [quizError, setQuizError] = useState<string | null>(null);
   const [quizResult, setQuizResult] = useState<{
     score: number;
     maxScore: number;
-    details: { question: string; userAnswer: string; correctAnswer: string; isCorrect: boolean }[];
+    details: {
+      question: string;
+      userAnswer: string;
+      correctAnswer: string | null;
+      isCorrect: boolean | null;
+    }[];
   } | null>(null);
   const [quizStarted, setQuizStarted] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -101,16 +106,6 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
   // ── Anti-cheat / activity monitoring ────────────────────────────────────────
   const [violations, setViolations] = useState<Violation[]>([]);
   const [tabActive, setTabActive] = useState(true);
-
-  const recordViolation = useCallback((type: string, detail: string) => {
-    const entry: Violation = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      when: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      type,
-      detail,
-    };
-    setViolations((previous) => [entry, ...previous].slice(0, 50));
-  }, []);
 
   const onlineQuizzes = learning.data?.quizzes ?? [];
   const attemptFor = (quizId: string) =>
@@ -141,7 +136,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
     timerRef.current = setInterval(() => {
       setTimeRemaining((t) => {
         if (t <= 1) {
-          clearInterval(timerRef.current as any);
+          if (timerRef.current) clearInterval(timerRef.current);
           timerRef.current = null;
           autoSubmit();
           return 0;
@@ -160,7 +155,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
 
   const autoSubmit = async () => {
     if (!activeQuiz) return;
-    setQuizBusy(true);
+    setQuizBusy(activeQuiz.id);
     try {
       const result = await submitQuizAttempt(activeQuiz.id, answers);
       const details = buildReviewDetails(activeQuiz, answers);
@@ -176,28 +171,36 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
     } catch (cause) {
       setQuizError(cause instanceof Error ? cause.message : String(cause));
     } finally {
-      setQuizBusy(false);
+      setQuizBusy(null);
     }
   };
 
   const buildReviewDetails = (
     quiz: StudentQuiz,
     answers: Record<string, string>,
-  ): { question: string; userAnswer: string; correctAnswer: string; isCorrect: boolean }[] => {
+  ): {
+    question: string;
+    userAnswer: string;
+    correctAnswer: string | null;
+    isCorrect: boolean | null;
+  }[] => {
     return quiz.questions.map((question) => {
       const userAnswer = answers[question.id] ?? "—";
+      // The answer key is never sent to the browser, so the per-question review
+      // can confirm the submitted answer but not grade it here.
+      const key = question.answer ?? null;
       return {
         question: question.question,
         userAnswer,
-        correctAnswer: question.answer,
-        isCorrect: userAnswer === question.answer,
+        correctAnswer: key,
+        isCorrect: key === null ? null : userAnswer === key,
       };
     });
   };
 
   const submitQuiz = async () => {
     if (!activeQuiz) return;
-    setQuizBusy(true);
+    setQuizBusy(activeQuiz.id);
     stopTimer();
     try {
       const result = await submitQuizAttempt(activeQuiz.id, answers);
@@ -213,7 +216,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
     } catch (cause) {
       setQuizError(cause instanceof Error ? cause.message : String(cause));
     } finally {
-      setQuizBusy(false);
+      setQuizBusy(null);
     }
   };
 
@@ -395,12 +398,12 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                       <span style={{ fontSize: 12, color: C.faint }}>{score.grade}</span>
                       <b style={{ fontSize: 13, minWidth: 34, textAlign: "right" }}>{score.total}%</b>
                     </div>
-                    <div style={{ height: 7, borderRadius: 999, background: C.blob, overflow: "hidden" }}>
+                    <div style={{ height: 7, borderRadius: "var(--radius-control)", background: C.blob, overflow: "hidden" }}>
                       <div
                         style={{
                           width: `${score.total}%`,
                           height: "100%",
-                          borderRadius: 999,
+                          borderRadius: "var(--radius-control)",
                           background: `linear-gradient(90deg, ${C.green}, ${C.greenBright})`,
                         }}
                       />
@@ -463,7 +466,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                   style={{
                     width: 34,
                     height: 34,
-                    borderRadius: 11,
+                    borderRadius: "var(--radius-control)",
                     background: C.card,
                     color: unlocked ? C.greenDark : C.amber,
                     display: "flex",
@@ -552,7 +555,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                     border: `1px solid ${C.line}`,
                     background: C.card,
                     color: C.ink,
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-control)",
                     padding: "8px 14px",
                     fontSize: 12.5,
                     fontWeight: 600,
@@ -686,7 +689,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                     border: `1px solid ${C.line}`,
                     background: C.card,
                     color: C.muted,
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-control)",
                     padding: "6px 12px",
                     fontSize: 12,
                     fontWeight: 600,
@@ -767,7 +770,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                         style={{
                           width: 34,
                           height: 34,
-                          borderRadius: 9,
+                          borderRadius: "var(--radius-control)",
                           border: isFlagged
                             ? `2px solid ${C.violet}`
                             : isCurrent
@@ -815,7 +818,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                         </b>
                       </div>
                       <div style={{ fontSize: 12.5, color: C.faint, marginBottom: 14 }}>
-                        {activeQuiz.subjectName ?? "Quiz"}
+                        {activeQuiz.title}
                       </div>
                       <h3
                         style={{
@@ -836,7 +839,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                             display: "block",
                             maxWidth: "100%",
                             maxHeight: 260,
-                            borderRadius: 12,
+                            borderRadius: "var(--radius-control)",
                             border: `1px solid ${C.lineSoft}`,
                             marginBottom: 14,
                           }}
@@ -868,7 +871,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                                 : `1px solid ${C.line}`,
                               background: selected ? C.greenWash : C.white,
                               color: C.ink,
-                              borderRadius: 12,
+                              borderRadius: "var(--radius-control)",
                               padding: "11px 14px",
                               fontSize: 14,
                               fontFamily: "inherit",
@@ -933,7 +936,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                           border: `1px solid ${C.line}`,
                           background: C.white,
                           color: currentQuestion === 0 ? C.faint : C.ink,
-                          borderRadius: 10,
+                          borderRadius: "var(--radius-control)",
                           padding: "8px 14px",
                           fontSize: 13,
                           fontWeight: 600,
@@ -960,7 +963,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                           color: flagged.has(activeQuiz.questions[currentQuestion].id)
                             ? C.violet
                             : C.muted,
-                          borderRadius: 10,
+                          borderRadius: "var(--radius-control)",
                           padding: "8px 14px",
                           fontSize: 13,
                           fontWeight: 600,
@@ -984,7 +987,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                             border: `1px solid ${C.line}`,
                             background: C.white,
                             color: C.ink,
-                            borderRadius: 10,
+                            borderRadius: "var(--radius-control)",
                             padding: "8px 16px",
                             fontSize: 13,
                             fontWeight: 600,
@@ -997,8 +1000,8 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                       ) : (
                         <PrimaryButton
                           onClick={submitQuiz}
-                          loading={quizBusy}
-                          disabled={quizBusy}
+                          loading={Boolean(quizBusy)}
+                          disabled={Boolean(quizBusy)}
                           full={false}
                         >
                           Submit quiz
@@ -1060,7 +1063,7 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                     border: `1px solid ${C.line}`,
                     background: C.white,
                     color: C.ink,
-                    borderRadius: 10,
+                    borderRadius: "var(--radius-control)",
                     padding: "8px 14px",
                     fontSize: 13,
                     fontWeight: 600,
@@ -1087,15 +1090,25 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                           Your answer: <b>{detail.userAnswer}</b>
                         </div>
                         <div style={{ fontSize: 12, color: C.faint, marginTop: 1 }}>
-                          Correct answer: <b>{detail.correctAnswer}</b>
+                          {detail.correctAnswer ? (
+                            <>
+                              Correct answer: <b>{detail.correctAnswer}</b>
+                            </>
+                          ) : (
+                            "Graded on the server"
+                          )}
                         </div>
                       </div>
                     ),
                     status: (
                       <StatusPill
-                        tone={detail.isCorrect ? "green" : "red"}
+                        tone={detail.isCorrect === null ? "violet" : detail.isCorrect ? "green" : "red"}
                       >
-                        {detail.isCorrect ? "Correct" : "Incorrect"}
+                        {detail.isCorrect === null
+                          ? "Submitted"
+                          : detail.isCorrect
+                            ? "Correct"
+                            : "Incorrect"}
                       </StatusPill>
                     ),
                   },
@@ -1112,6 +1125,22 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
               note={learning.data ? `${onlineQuizzes.length} published` : "not connected"}
               pad={false}
             >
+              {quizError ? (
+                <div
+                  role="alert"
+                  style={{
+                    margin: "10px 22px 0",
+                    background: C.redWash,
+                    color: C.red,
+                    borderRadius: "var(--radius-control)",
+                    padding: "9px 12px",
+                    fontSize: 12.5,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {quizError}
+                </div>
+              ) : null}
               {onlineQuizzes.length ? (
                 <div style={{ display: "flex", flexDirection: "column" }}>
                   {onlineQuizzes.map((quiz) => {
@@ -1144,17 +1173,8 @@ export function StudentFeature({ section = "dashboard" }: { section?: StudentSec
                           type="button"
                           onClick={() => startQuiz(quiz.id)}
                           disabled={quizBusy === quiz.id}
-                          style={{
-                            border: "none",
-                            background: C.ink,
-                            color: C.paper,
-                            borderRadius: 999,
-                            padding: "7px 14px",
-                            fontSize: 12,
-                            fontWeight: 600,
-                            fontFamily: "inherit",
-                            cursor: quizBusy === quiz.id ? "wait" : "pointer",
-                          }}
+                          className="ui-btn ui-btn--primary ui-btn--sm"
+                          style={{ cursor: quizBusy === quiz.id ? "wait" : undefined }}
                         >
                           {attempt ? "Retake" : (
                             <span>

@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
 
-// One headline number for a screen's summary row.
+import { StatCard, type StatTrend } from "@/components/ui/StatCard";
+
+// One headline number for a screen's summary row. The presentation lives in
+// components/ui/StatCard so every page gets the same icon chip, type scale and
+// trend chip.
 export function StatTile({
   label,
   value,
   note,
+  icon,
+  trend,
 }: {
   label: string;
   value: ReactNode;
   note?: ReactNode;
+  icon?: ReactNode;
+  trend?: StatTrend;
 }) {
-  return (
-    <div className="nx-tile">
-      <div className="nx-tile-label">{label}</div>
-      <div className="nx-tile-value">{value}</div>
-      {note ? <div className="nx-tile-note">{note}</div> : null}
-    </div>
-  );
+  return <StatCard label={label} value={value} note={note} icon={icon} trend={trend} />;
 }

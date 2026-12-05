@@ -24,30 +24,43 @@ import {
   GlobeIcon,
 } from "@phosphor-icons/react";
 
+// TS mirror of src/styles/tokens.css. Components read these names — never a
+// raw colour — so the palette has one definition per language.
 export const C = {
-  ink: "#16150F",
-  paper: "#F4F3EE",
-  card: "#FCFCFA",
-  white: "#FFFFFF",
-  green: "#5A7A3F",
-  greenBright: "#6C8C4F",
-  greenText: "#88A99A",
-  greenWash: "#E4EDD9",
-  blob: "#E9EAE0",
-  line: "rgba(0,0,0,0.10)",
-  lineSoft: "rgba(0,0,0,0.06)",
-  muted: "rgba(0,0,0,0.52)",
-  faint: "rgba(0,0,0,0.36)",
-  stepIdle: "#E4E3DB",
-  red: "#C05B5B",
-  redWash: "#F9E3E3",
-  amber: "#A8842C",
-  amberWash: "#FAF0D7",
-  greenDark: "#5A7A3F",
-  greenDarkWash: "#E4EDD9",
-  violet: "#7B6BB5",
-  violetWash: "#ECE9F8",
-  greenFg: "#F4F3EE",
+  ink: "#1b1f17",
+  paper: "#f5f3ee",
+  card: "#ffffff",
+  white: "#ffffff",
+  green: "#4a6b35",
+  greenBright: "#3f5c2d",
+  greenText: "#8a8f82",
+  greenWash: "#e8efe2",
+  blob: "#f3f2ed",
+  line: "rgba(20,24,16,0.12)",
+  lineSoft: "rgba(20,24,16,0.06)",
+  muted: "#5c6156",
+  faint: "#8a8f82",
+  stepIdle: "#e8e6dd",
+  red: "#b3392f",
+  redWash: "#fbe6e3",
+  amber: "#a8741a",
+  amberWash: "#faf0d9",
+  greenDark: "#4a6b35",
+  greenDarkWash: "#e8efe2",
+  violet: "#2b5f9e",
+  violetWash: "#e3edf8",
+  greenFg: "#ffffff",
+} as const;
+
+/** The only three radii in the product. */
+export const R = { card: 14, control: 10, pill: 999 } as const;
+
+export const SHADOW = {
+  card: "var(--shadow-card)",
+  hover: "var(--shadow-card-hover)",
+  button: "var(--shadow-button)",
+  focus: "var(--shadow-focus)",
+  focusSoft: "var(--shadow-focus-soft)",
 } as const;
 
 export const SERIF = "'Source Serif 4', 'Iowan Old Style', Georgia, serif";
@@ -297,11 +310,11 @@ export function Card({
   return (
     <div
       style={{
-        background: C.card,
-        border: `1px solid ${C.lineSoft}`,
-        borderRadius: 24,
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
+        borderRadius: R.card,
         padding: "44px clamp(24px, 5vw, 56px) 40px",
-        boxShadow: "0 30px 70px rgba(30, 35, 20, 0.07), 0 4px 16px rgba(30, 35, 20, 0.03)",
+        boxShadow: SHADOW.card,
         ...style,
       }}
     >
@@ -506,12 +519,12 @@ export function TextField({
 
   return (
     <label style={{ display: "block" }}>
-      <div
+              <div
         style={{
-          fontSize: 12.5,
+          fontSize: 13,
           fontWeight: 500,
           color: error ? C.red : C.muted,
-          marginBottom: 7,
+          marginBottom: 6,
         }}
       >
         {label}
@@ -521,12 +534,13 @@ export function TextField({
           display: "flex",
           alignItems: "center",
           gap: 8,
+          height: 40,
           border: `1px solid ${borderColor}`,
-          background: C.white,
-          borderRadius: 14,
-          padding: "0 14px",
-          transition: "border-color 0.2s ease, box-shadow 0.2s ease",
-          boxShadow: focused ? "0 0 0 3px rgba(90, 122, 63, 0.12)" : "none",
+          background: "var(--surface)",
+          borderRadius: R.control,
+          padding: "0 12px",
+          transition: "border-color 150ms ease, box-shadow 150ms ease",
+          boxShadow: focused ? SHADOW.focusSoft : "var(--shadow-input)",
         }}
       >
         <input
@@ -540,13 +554,14 @@ export function TextField({
           onBlur={() => setFocused(false)}
           style={{
             width: "100%",
+            height: "100%",
             border: "none",
             outline: "none",
             background: "transparent",
-            fontSize: 14.5,
-            fontWeight: 500,
+            fontSize: 14,
+            fontWeight: 400,
             color: C.ink,
-            padding: "13px 0",
+            padding: "0",
             fontFamily: "inherit",
           }}
         />
@@ -637,10 +652,10 @@ export function SelectField({
     <label style={{ display: "block" }}>
       <div
         style={{
-          fontSize: 12.5,
+          fontSize: 13,
           fontWeight: 500,
           color: error ? C.red : C.muted,
-          marginBottom: 7,
+          marginBottom: 6,
         }}
       >
         {label}
@@ -648,10 +663,14 @@ export function SelectField({
       <div
         style={{
           position: "relative",
-          border: `1px solid ${error ? C.red : C.line}`,
-          borderRadius: 14,
-          background: C.white,
-          transition: "border-color 0.2s ease, box-shadow 0.2s ease",
+          height: 40,
+          display: "flex",
+          alignItems: "center",
+          border: `1px solid ${error ? C.red : "var(--border-strong)"}`,
+          borderRadius: R.control,
+          background: "var(--surface)",
+          boxShadow: "var(--shadow-input)",
+          transition: "border-color 150ms ease, box-shadow 150ms ease",
         }}
       >
         <select
@@ -664,10 +683,11 @@ export function SelectField({
             border: "none",
             outline: "none",
             background: "transparent",
-            fontSize: 14.5,
-            fontWeight: 500,
+            height: "100%",
+            fontSize: 14,
+            fontWeight: 400,
             color: value ? C.ink : C.faint,
-            padding: "13px 38px 13px 14px",
+            padding: "0 38px 0 12px",
             fontFamily: "inherit",
             cursor: "pointer",
           }}
@@ -737,34 +757,10 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled || loading}
-      style={{
-        width: full ? "100%" : undefined,
-        background: C.ink,
-        color: "#FCFCFA",
-        border: "none",
-        borderRadius: 999,
-        padding: "13px 26px",
-        fontSize: 14,
-        fontWeight: 600,
-        letterSpacing: "0.2px",
-        fontFamily: "inherit",
-        cursor: disabled || loading ? "not-allowed" : "pointer",
-        opacity: disabled || loading ? 0.55 : 1,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 9,
-        transition: "transform 0.2s ease, opacity 0.2s ease",
-        ...style,
-      }}
-      onMouseEnter={(e) => {
-        if (!disabled && !loading) e.currentTarget.style.transform = "translateY(-1px)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = "translateY(0)";
-      }}
+      className="ui-btn ui-btn--primary"
+      style={{ width: full ? "100%" : undefined, ...style }}
     >
-      {loading && <ButtonLoader size={14} color="#FCFCFA" />}
+      {loading && <ButtonLoader size={14} color="#ffffff" />}
       {children}
     </button>
   );
@@ -785,26 +781,8 @@ export function GhostButton({
     <button
       type={type}
       onClick={onClick}
-      style={{
-        width: full ? "100%" : undefined,
-        background: C.white,
-        border: `1px solid ${C.line}`,
-        borderRadius: 999,
-        padding: "13px 26px",
-        color: C.ink,
-        fontSize: 14,
-        fontWeight: 600,
-        letterSpacing: "0.2px",
-        fontFamily: "inherit",
-        cursor: "pointer",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        transition: "background 0.2s ease",
-      }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(0,0,0,0.035)")}
-      onMouseLeave={(e) => (e.currentTarget.style.background = C.white)}
+      className="ui-btn ui-btn--secondary"
+      style={{ width: full ? "100%" : undefined }}
     >
       {children}
     </button>
@@ -1156,28 +1134,15 @@ export function StatusPill({
   children: React.ReactNode;
   icon?: React.ReactNode;
 }) {
-  const tones: Record<string, { bg: string; fg: string }> = {
-    green: { bg: C.greenDarkWash, fg: C.greenDark },
-    amber: { bg: C.amberWash, fg: C.amber },
-    red: { bg: C.redWash, fg: C.red },
-    violet: { bg: C.violetWash, fg: C.violet },
-  };
-  const t = tones[tone];
+  const tones = {
+    green: "success",
+    amber: "warning",
+    red: "danger",
+    violet: "info",
+  } as const;
   return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        background: t.bg,
-        color: t.fg,
-        borderRadius: 999,
-        padding: "5px 13px",
-        fontSize: 12,
-        fontWeight: 600,
-      }}
-    >
-      {icon}
+    <span className={`ui-pill ui-pill--${tones[tone]}`}>
+      {icon ?? <span className="ui-pill__dot" aria-hidden />}
       {children}
     </span>
   );
@@ -1201,7 +1166,7 @@ export function TipBanner({
         position: "relative",
         background: "#FFF3BF",
         border: "1px solid #F0E2A1",
-        borderRadius: 7,
+        borderRadius: 8,
         padding: "13px 14px",
         fontSize: 13,
         color: "#5D4A18",
@@ -1280,7 +1245,7 @@ export function Checkbox({
           flexShrink: 0,
           width: 19,
           height: 19,
-          borderRadius: 7,
+          borderRadius: 6,
           border: `1px solid ${checked ? C.green : C.line}`,
           background: checked ? C.greenWash : C.white,
           display: "flex",
@@ -1357,7 +1322,7 @@ export function SocialButton({
         gap: 9,
         background: C.white,
         border: `1px solid ${C.line}`,
-        borderRadius: 999,
+        borderRadius: 10,
         padding: "12px 18px",
         color: C.ink,
         fontSize: 13.5,

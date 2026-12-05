@@ -17,7 +17,7 @@ export function ToggleSwitch({
       style={{
         width: 44,
         height: 24,
-        borderRadius: 999,
+        borderRadius: 10,
         border: "none",
         background: on ? GREEN_BRIGHT : "rgba(0,0,0,0.18)",
         position: "relative",

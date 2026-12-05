@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { C } from "@/components/kit";
 import { buildSchoolData } from "@/lib/school-data";
@@ -10,11 +10,23 @@ import "./console.css";
 
 const COLLAPSE_KEY = "noviin:console:collapsed";
 
-// Shared chrome for every admin screen: sidebar, top bar and content column.
-// The sidebar collapse is remembered across visits; on phones the same sidebar
-// becomes a dismissible drawer instead of a rail.
-export function ConsoleShell({ children }: { children: ReactNode }) {
-  const isMobile = useMediaQuery("(max-width: 900px)");
+// Shared chrome for every admin screen: the sidebar, the top bar and the
+// content column.
+//
+// The sidebar is a floating card that is 264px wide or 72px folded; folding is
+// remembered in localStorage. Below 1024px it is always folded, and below 768px
+// it becomes an off-canvas drawer with a backdrop and its full labels.
+export function ConsoleShell({
+  children,
+  contentClassName,
+}: {
+  children: ReactNode;
+  /** Extra classes for the content column, e.g. a full-bleed settings route. */
+  contentClassName?: string;
+}) {
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  const isCompact = useMediaQuery("(max-width: 1023px)");
+
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return window.localStorage.getItem(COLLAPSE_KEY) === "1";
@@ -28,7 +40,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     try {
       window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
     } catch {
-      /* storage blocked — the rail still works for this session */
+      /* storage blocked — folding still works for this session */
     }
   }, [collapsed]);
 
@@ -46,7 +58,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     [],
   );
   const term = `${school.currentTerm} · ${school.session}`;
-  const rail = collapsed && !isMobile;
+  const expanded = isMobile || (!isCompact && !collapsed);
+
+  const toggleSidebar = () => {
+    if (isMobile) setMobileOpen((open) => !open);
+    else setCollapsed((value) => !value);
+  };
 
   const palette = {
     "--nx-paper": C.paper,
@@ -57,26 +74,32 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     "--nx-muted": C.muted,
     "--nx-faint": C.faint,
     "--nx-green": C.green,
+    "--nx-greenBright": C.greenBright,
     "--nx-wash": C.greenWash,
     "--nx-blob": C.blob,
-  } as React.CSSProperties;
+    "--nx-hover": "rgba(22, 21, 15, 0.045)",
+    "--nx-r-sm": "8px",
+    "--nx-r-md": "10px",
+    "--nx-r-lg": "14px",
+    "--nx-r-xl": "18px",
+  } as CSSProperties;
 
   return (
     <div
       className="nx-console"
-      data-collapsed={rail}
+      data-expanded={expanded}
       data-mobile-open={mobileOpen}
       style={palette}
     >
       <Sidebar
-        collapsed={rail}
+        expanded={expanded}
         mobile={isMobile}
-        onToggleCollapse={() => setCollapsed((value) => !value)}
-        onNavigate={() => setMobileOpen(false)}
+        onToggleExpanded={() => setCollapsed((value) => !value)}
         onCloseMobile={() => setMobileOpen(false)}
+        onNavigate={() => setMobileOpen(false)}
       />
 
-      {mobileOpen && (
+      {mobileOpen && isMobile && (
         <button
           type="button"
           className="nx-scrim"
@@ -87,12 +110,14 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
       <div className="nx-shell">
         <ConsoleTopbar
-          collapsed={rail}
           term={term}
+          expanded={expanded}
           onOpenMobile={() => setMobileOpen(true)}
-          onToggleCollapse={() => setCollapsed((value) => !value)}
+          onToggleSidebar={toggleSidebar}
         />
-        <main className="nx-main">{children}</main>
+        <main className={`nx-main${contentClassName ? ` ${contentClassName}` : ""}`}>
+          {children}
+        </main>
       </div>
     </div>
   );

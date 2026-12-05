@@ -8,7 +8,7 @@ import { C } from "@/components/kit";
 export type PortalColumn = {
   key: string;
   label: string;
-  align?: "left" | "right";
+  align?: "left" | "center" | "right";
 };
 
 export function PortalTable({
@@ -33,7 +33,7 @@ export function PortalTable({
               <th
                 key={column.key}
                 style={{
-                  textAlign: column.align === "right" ? "right" : "left",
+                  textAlign: column.align ?? "left",
                   fontSize: 10.5,
                   fontWeight: 700,
                   letterSpacing: "0.9px",
@@ -56,7 +56,7 @@ export function PortalTable({
                 <td
                   key={column.key}
                   style={{
-                    textAlign: column.align === "right" ? "right" : "left",
+                    textAlign: column.align ?? "left",
                     padding: "11px 14px",
                     borderBottom: `1px solid ${C.lineSoft}`,
                     color: C.ink,

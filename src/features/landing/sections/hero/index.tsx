@@ -346,7 +346,7 @@ export function Choreography() {
               style={{
                 background: OFF_WHITE,
                 border: "none",
-                borderRadius: 999,
+                borderRadius: 10,
                 padding: "12px 22px",
                 color: "#0A0A0A",
                 fontSize: 14,
