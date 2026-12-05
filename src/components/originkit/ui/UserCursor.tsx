@@ -494,7 +494,7 @@ function CursorLayer(props: {
                         rotate: labelRotation,
                         scale,
                         background: color,
-                        borderRadius: 999,
+                        borderRadius: "var(--radius-control)",
                         // Pill padding scales with Size (≈5/10px at size 28).
                         padding: `${size * 0.18}px ${size * 0.36}px`,
                         boxShadow:

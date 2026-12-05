@@ -26,6 +26,7 @@ import FeesPage from "@/app/fees/page";
 import CalendarPage from "@/app/calendar/page";
 import ReportsPage from "@/app/reports/page";
 import SettingsPage from "@/app/settings/page";
+import BillingPage from "@/app/billing/page";
 import ResultsPage from "@/app/results/page";
 import ScratchCardsPage from "@/app/scratch-cards/page";
 
@@ -73,6 +74,7 @@ function AnimatedRoutes() {
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/billing" element={<BillingPage />} />
         <Route path="/results" element={<ResultsPage />} />
         <Route path="/scratch-cards" element={<ScratchCardsPage />} />
         <Route path="/teacher" element={<TeacherPage />} />

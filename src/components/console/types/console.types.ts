@@ -1,41 +1,9 @@
 import type { ReactNode } from "react";
-import type { SquaresFour } from "@phosphor-icons/react";
 
 import type { TableKey } from "@/lib/table-keys";
 
-// Any Phosphor icon component; `typeof` keeps the real component type so the
-// nav config can't point at something that isn't an icon.
-export type NavIcon = typeof SquaresFour;
-
-export type NavItem = {
-  kind?: "link";
-  label: string;
-  to: string;
-  icon: NavIcon;
-  badge?: string;
-};
-
-/** A column inside a folder's hover panel, e.g. People or Attendance. */
-export type NavSection = {
-  title: string;
-  icon: NavIcon;
-  items: NavItem[];
-};
-
-/** A rail entry that reveals its pages in a hover/focus panel. */
-export type NavFolder = {
-  kind: "folder";
-  label: string;
-  icon: NavIcon;
-  sections: NavSection[];
-};
-
-export type NavEntry = NavItem | NavFolder;
-
-export type NavGroup = {
-  title: string;
-  items: NavEntry[];
-};
+// Table contracts for the console's DataTable. Navigation types live with the
+// nav config in ./console-nav.
 
 export type TableColumn = {
   key: string;
@@ -58,6 +26,8 @@ export type TableRow = {
   group?: string;
   /** Where a click on the row goes. */
   href?: string;
+  /** Initials shown in a tinted circle before the first cell. */
+  avatar?: string;
 };
 
 /** One "Sort by" entry; `key` is looked up in TableRow.sort. */

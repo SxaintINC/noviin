@@ -25,7 +25,7 @@ export function Panel({
       style={{
         background: C.card,
         border: `1px solid ${C.lineSoft}`,
-        borderRadius: 18,
+        borderRadius: "var(--radius-card)",
         boxShadow: "0 12px 30px rgba(30,35,20,0.04)",
         minWidth: 0,
         display: "flex",

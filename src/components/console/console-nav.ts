@@ -1,117 +1,122 @@
 // ── CONSOLE NAVIGATION ────────────────────────────────────────────────────────
-// The single source of truth for the admin sidebar. Every leaf here has a real
-// route (src/app/<page>/page.tsx), so nothing in the nav is a dead button.
+// The single source of truth for the admin sidebar. Sections are plain,
+// non-collapsible headings; their items are either a direct link or — only when
+// a group genuinely has 4+ pages — one expandable parent with children, which
+// keeps the maximum depth at section › item › child.
 //
-// The rail stays short: related pages live inside hover folders. Academics
-// gathers assessment screens, School gathers people and attendance. Folders
-// open a floating panel on hover (desktop) or expand inline (phones), so the
-// sidebar never needs a scrollbar.
+// Every `to` here is a real route in src/app/router.tsx.
 
 import {
-  Books,
-  Buildings,
+  Backpack,
+  Briefcase,
   CalendarCheck,
-  CalendarDots,
-  ChalkboardTeacher,
-  ChartPie,
-  ClipboardText,
-  Exam,
-  FileText,
-  GearSix,
+  CalendarDays,
+  ClipboardCheck,
   GraduationCap,
-  ListChecks,
-  SquaresFour,
-  Student,
-  Ticket,
+  LayoutDashboard,
+  PieChart,
+  Presentation,
+  ReceiptText,
+  Settings,
   Users,
-  UsersThree,
+  UsersRound,
   Wallet,
-} from "@phosphor-icons/react";
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-import type { NavFolder, NavGroup, NavItem } from "./types/console.types";
+export type NavLeaf = { label: string; to: string };
 
-const ACADEMICS: NavFolder = {
-  kind: "folder",
-  label: "Academics",
-  icon: Books,
-  sections: [
-    {
-      title: "Teaching",
-      icon: ChalkboardTeacher,
-      items: [
-        { label: "Exams", to: "/exams", icon: FileText },
-        { label: "Results", to: "/results", icon: Exam },
-        { label: "Scratch cards", to: "/scratch-cards", icon: Ticket },
-        { label: "Question bank", to: "/question-bank", icon: ClipboardText },
-        { label: "Classes", to: "/classes", icon: ChalkboardTeacher },
-      ],
-    },
-  ],
+export type NavLinkItem = {
+  kind: "link";
+  label: string;
+  to: string;
+  icon: LucideIcon;
 };
 
-const SCHOOL: NavFolder = {
-  kind: "folder",
-  label: "School",
-  icon: Buildings,
-  sections: [
-    {
-      title: "People",
-      icon: UsersThree,
-      items: [
-        { label: "Students", to: "/students", icon: Users },
-        { label: "Student population", to: "/student-population", icon: UsersThree },
-        { label: "Staff", to: "/staff", icon: GraduationCap },
-      ],
-    },
-    {
-      title: "Attendance",
-      icon: CalendarCheck,
-      items: [
-        { label: "Attendance", to: "/attendance", icon: CalendarCheck },
-        { label: "Staff attendance", to: "/staff-attendance", icon: ListChecks },
-      ],
-    },
-  ],
+/** An expandable parent, used only for groups with four or more pages. */
+export type NavGroupItem = {
+  kind: "group";
+  label: string;
+  icon: LucideIcon;
+  children: NavLeaf[];
 };
 
-export const NAV_GROUPS: NavGroup[] = [
+export type NavEntry = NavLinkItem | NavGroupItem;
+
+export type NavSectionConfig = {
+  title: string;
+  items: NavEntry[];
+};
+
+export const NAV_SECTIONS: NavSectionConfig[] = [
   {
     title: "Main",
     items: [
-      { label: "Dashboard", to: "/home", icon: SquaresFour },
-      ACADEMICS,
+      { kind: "link", label: "Dashboard", to: "/home", icon: LayoutDashboard },
+      {
+        kind: "group",
+        label: "Academics",
+        icon: GraduationCap,
+        children: [
+          { label: "Exams", to: "/exams" },
+          { label: "Results", to: "/results" },
+          { label: "Question bank", to: "/question-bank" },
+          { label: "Scratch cards", to: "/scratch-cards" },
+          { label: "Classes", to: "/classes" },
+        ],
+      },
     ],
   },
   {
-    title: "School",
+    title: "People",
     items: [
-      SCHOOL,
-      { label: "Fees", to: "/fees", icon: Wallet },
-      { label: "Calendar", to: "/calendar", icon: CalendarDots },
+      { kind: "link", label: "Students", to: "/students", icon: Users },
+      { kind: "link", label: "Student population", to: "/student-population", icon: UsersRound },
+      { kind: "link", label: "Staff", to: "/staff", icon: Briefcase },
+    ],
+  },
+  {
+    title: "Attendance",
+    items: [
+      { kind: "link", label: "Attendance", to: "/attendance", icon: ClipboardCheck },
+      { kind: "link", label: "Staff attendance", to: "/staff-attendance", icon: CalendarCheck },
+    ],
+  },
+  {
+    title: "Finance",
+    items: [
+      { kind: "link", label: "Fees", to: "/fees", icon: Wallet },
+      { kind: "link", label: "Billing", to: "/billing", icon: ReceiptText },
+      { kind: "link", label: "Calendar", to: "/calendar", icon: CalendarDays },
     ],
   },
   {
     title: "Portals",
     items: [
-      { label: "Teacher portal", to: "/teacher", icon: ChalkboardTeacher },
-      { label: "Student portal", to: "/student", icon: Student },
+      { kind: "link", label: "Teacher portal", to: "/teacher", icon: Presentation },
+      { kind: "link", label: "Student portal", to: "/student", icon: Backpack },
     ],
   },
   {
     title: "Insights",
-    items: [
-      { label: "Reports", to: "/reports", icon: ChartPie },
-      { label: "Settings", to: "/settings", icon: GearSix },
-    ],
+    items: [{ kind: "link", label: "Reports", to: "/reports", icon: PieChart }],
   },
 ];
 
+/** Pinned above the account row rather than scrolling with the sections. */
+export const UTILITY_ITEM: NavLinkItem = {
+  kind: "link",
+  label: "Settings",
+  to: "/settings",
+  icon: Settings,
+};
+
 // Flat lookup used by the top bar to title the current screen.
-export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) =>
-  group.items.flatMap((entry) =>
-    entry.kind === "folder" ? entry.sections.flatMap((section) => section.items) : [entry],
+export const NAV_ITEMS: NavLeaf[] = NAV_SECTIONS.flatMap((section) =>
+  section.items.flatMap((entry) =>
+    entry.kind === "group" ? entry.children : [{ label: entry.label, to: entry.to }],
   ),
-);
+).concat([{ label: UTILITY_ITEM.label, to: UTILITY_ITEM.to }]);
 
 export function navItemFor(pathname: string) {
   return (

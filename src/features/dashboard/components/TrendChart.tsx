@@ -133,7 +133,7 @@ export function TrendChart({ points, showTrendLine }: { points: { label: string;
             top: 6,
             background: C.white,
             border: `1px solid ${C.lineSoft}`,
-            borderRadius: 12,
+            borderRadius: "var(--radius-control)",
             boxShadow: "0 12px 32px rgba(30,35,20,0.12)",
             padding: "10px 14px",
             pointerEvents: "none",

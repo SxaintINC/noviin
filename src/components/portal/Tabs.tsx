@@ -19,7 +19,7 @@ export function Tabs<T extends string>({
       style={{
         display: "inline-flex",
         background: C.blob,
-        borderRadius: 999,
+        borderRadius: "var(--radius-control)",
         padding: 4,
         gap: 2,
         marginBottom: 20,
@@ -44,7 +44,7 @@ export function Tabs<T extends string>({
               fontWeight: active ? 650 : 500,
               color: active ? C.ink : C.muted,
               background: active ? C.white : "transparent",
-              borderRadius: 999,
+              borderRadius: "var(--radius-control)",
               padding: "8px 16px",
               whiteSpace: "nowrap",
               boxShadow: active ? "0 2px 8px rgba(30,35,20,0.10)" : "none",

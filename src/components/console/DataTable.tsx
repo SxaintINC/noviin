@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowsDownUp, DownloadSimple, MagnifyingGlass } from "@phosphor-icons/react";
 
 import { downloadCsv } from "@/lib/csv";
+import { EmptyState } from "@/components/ui/EmptyState";
+import "@/components/ui/ui.css";
 import { TablePagination } from "./TablePagination";
 import type {
   TableColumn,
@@ -12,9 +14,9 @@ import type {
   TableSort,
 } from "./types/console.types";
 
-// Card-wrapped register table. Above the rows: text search, a "Sort by" menu,
-// dropdown filters, and the palette swatches that act as filter keys. Below
-// them: pagination. Rows with an href (or an onRowClick) open a detail page.
+// The console's register table: a white card with a toolbar (search, sort,
+// filters, palette keys, export), 56px rows on a divided header band, and a
+// designed empty state. Rows with an href (or an onRowClick) open a detail page.
 export function DataTable({
   title,
   subtitle,
@@ -23,6 +25,8 @@ export function DataTable({
   exportName,
   action,
   empty = "Nothing to show yet.",
+  emptyTitle,
+  emptyAction,
   sortOptions,
   filters,
   keys,
@@ -36,6 +40,8 @@ export function DataTable({
   exportName?: string;
   action?: React.ReactNode;
   empty?: string;
+  emptyTitle?: string;
+  emptyAction?: React.ReactNode;
   sortOptions?: TableSort[];
   filters?: TableFilter[];
   keys?: TableKeySet;
@@ -58,6 +64,18 @@ export function DataTable({
   const [page, setPage] = useState(1);
 
   const resetPage = () => setPage(1);
+
+  // A column sorts when the screen gave it a sort key; pressing its header
+  // toggles direction and the "Sort by" menu stays in sync.
+  const canSort = (key: string) => Boolean(sortOptions?.some((option) => option.key === key));
+  const sortByHeader = (key: string) => {
+    if (sortKey === key) setSortDesc((value) => !value);
+    else {
+      setSortKey(key);
+      setSortDesc(defaultDesc(key));
+    }
+    resetPage();
+  };
 
   const filtered = useMemo(() => {
     let result = rows;
@@ -95,7 +113,7 @@ export function DataTable({
   const current = Math.min(page, pageCount);
   const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
   const exportable = filtered.filter((row) => row.csv);
-  const hasTools = rows.length > 6 || Boolean(exportName && exportable.length);
+  const hasTools = rows.length > 0;
 
   const openRow = (row: TableRow) => {
     if (row.href) navigate(row.href);
@@ -105,21 +123,22 @@ export function DataTable({
   const clickable = Boolean(onRowClick) || rows.some((row) => row.href);
 
   return (
-    <section className="nx-card">
-      {title || action ? (
-        <div className="nx-card-head">
-          {title ? <h2 className="nx-card-title">{title}</h2> : null}
-          {subtitle ? <span className="nx-card-sub">{subtitle}</span> : null}
-          {action ? <div className="nx-card-action">{action}</div> : null}
-        </div>
+    <section className="ui-card ui-tablecard" style={{ marginBottom: 28 }}>
+      {title ? (
+        <header className="ui-card__head">
+          <h2 className="ui-card__title">{title}</h2>
+          {subtitle ? <span className="ui-card__sub">{subtitle}</span> : null}
+          {action ? <div className="ui-card__action">{action}</div> : null}
+        </header>
       ) : null}
 
       {hasTools ? (
-        <div className="nx-table-tools">
+        <div className="ui-toolbar">
           {rows.length > 6 ? (
-            <label className="nx-search">
-              <MagnifyingGlass size={13} />
+            <label className="ui-toolbar__search">
+              <MagnifyingGlass aria-hidden />
               <input
+                className="ui-input"
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -132,56 +151,58 @@ export function DataTable({
           ) : null}
 
           {sortOptions?.length ? (
-            <div className="nx-tool-group">
-              <span className="nx-tool-label">Sort by</span>
-              <span className="nx-select">
-                <select
-                  value={sortKey}
-                  onChange={(event) => {
-                    setSortKey(event.target.value);
-                    setSortDesc(defaultDesc(event.target.value));
-                    resetPage();
-                  }}
-                  aria-label="Sort by"
-                >
-                  {sortOptions.map((option) => (
-                    <option key={option.key} value={option.key}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </span>
-              <button
-                type="button"
-                className="nx-tool-icon"
-                onClick={() => setSortDesc((value) => !value)}
-                aria-label={sortDesc ? "Sort descending" : "Sort ascending"}
-                title={sortDesc ? "Descending" : "Ascending"}
-              >
-                <ArrowsDownUp size={13} />
-              </button>
-            </div>
+            <select
+              className="ui-select"
+              style={{ width: "auto" }}
+              value={sortKey}
+              onChange={(event) => {
+                setSortKey(event.target.value);
+                setSortDesc(defaultDesc(event.target.value));
+                resetPage();
+              }}
+              aria-label="Sort by"
+            >
+              {sortOptions.map((option) => (
+                <option key={option.key} value={option.key}>
+                  Sort: {option.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
+
+          {sortOptions?.length ? (
+            <button
+              type="button"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
+              onClick={() => setSortDesc((value) => !value)}
+              aria-label={sortDesc ? "Sort descending" : "Sort ascending"}
+              title={sortDesc ? "Descending" : "Ascending"}
+            >
+              <ArrowsDownUp size={14} />
+              {sortDesc ? "Desc" : "Asc"}
+            </button>
           ) : null}
 
           {filters?.map((filter) => (
-            <span key={filter.key} className="nx-select">
-              <select
-                value={activeFilters[filter.key] ?? ""}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setActiveFilters((previous) => ({ ...previous, [filter.key]: value }));
-                  resetPage();
-                }}
-                aria-label={`Filter by ${filter.label}`}
-              >
-                <option value="">{`All ${filter.label.toLowerCase()}`}</option>
-                {filter.values.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </span>
+            <select
+              key={filter.key}
+              className="ui-select"
+              style={{ width: "auto" }}
+              value={activeFilters[filter.key] ?? ""}
+              onChange={(event) => {
+                const value = event.target.value;
+                setActiveFilters((previous) => ({ ...previous, [filter.key]: value }));
+                resetPage();
+              }}
+              aria-label={`Filter by ${filter.label}`}
+            >
+              <option value="">{`All ${filter.label.toLowerCase()}`}</option>
+              {filter.values.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
           ))}
 
           {keys ? (
@@ -212,11 +233,16 @@ export function DataTable({
             </div>
           ) : null}
 
+          <span className="ui-toolbar__spacer" />
+
+          <span className="ui-card__sub" style={{ fontVariantNumeric: "tabular-nums" }}>
+            {filtered.length} of {rows.length}
+          </span>
+
           {exportName && exportable.length > 0 ? (
             <button
               type="button"
-              className="nx-btn"
-              style={{ marginLeft: "auto" }}
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               onClick={() =>
                 downloadCsv(
                   exportName,
@@ -225,28 +251,43 @@ export function DataTable({
                 )
               }
             >
-              <DownloadSimple size={13} />
+              <DownloadSimple size={14} />
               Export CSV
             </button>
           ) : null}
-
-          <span className="nx-card-sub" style={{ marginLeft: exportName ? 0 : "auto" }}>
-            {filtered.length} of {rows.length}
-          </span>
         </div>
       ) : null}
 
       {visible.length > 0 ? (
         <>
-          <div className="nx-table-wrap">
-            <table className={`nx-table${clickable ? " is-clickable" : ""}`}>
+          <div className="ui-table-scroll">
+            <table className={`ui-table${clickable ? " is-clickable" : ""}`}>
               <thead>
                 <tr>
-                  {columns.map((column) => (
-                    <th key={column.key} className={column.align === "right" ? "is-right" : undefined}>
-                      {column.label}
-                    </th>
-                  ))}
+                  {columns.map((column) => {
+                    const sorted = sortKey === column.key;
+                    return (
+                      <th
+                        key={column.key}
+                        className={column.align === "right" ? "is-right" : undefined}
+                        aria-sort={sorted ? (sortDesc ? "descending" : "ascending") : undefined}
+                      >
+                        {canSort(column.key) ? (
+                          <button
+                            type="button"
+                            className={`nx-th-sort${sorted ? " is-sorted" : ""}`}
+                            onClick={() => sortByHeader(column.key)}
+                            title={`Sort by ${column.label}`}
+                          >
+                            {column.label}
+                            <ArrowsDownUp size={11} weight="bold" aria-hidden />
+                          </button>
+                        ) : (
+                          <span>{column.label}</span>
+                        )}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
@@ -268,12 +309,21 @@ export function DataTable({
                       openRow(row);
                     }}
                   >
-                    {columns.map((column) => (
+                    {columns.map((column, index) => (
                       <td
                         key={column.key}
                         className={column.align === "right" ? "is-right" : undefined}
                       >
-                        {row.cells[column.key]}
+                        {index === 0 && row.avatar ? (
+                          <div className="ui-table__identity">
+                            <span className="ui-avatar" aria-hidden>
+                              {row.avatar}
+                            </span>
+                            <div style={{ minWidth: 0 }}>{row.cells[column.key]}</div>
+                          </div>
+                        ) : (
+                          row.cells[column.key]
+                        )}
                       </td>
                     ))}
                   </tr>
@@ -282,14 +332,16 @@ export function DataTable({
             </table>
           </div>
 
-          <TablePagination page={current} pageCount={pageCount} onChange={setPage} />
+          <div style={{ padding: "0 16px 12px" }}>
+            <TablePagination page={current} pageCount={pageCount} onChange={setPage} />
+          </div>
         </>
       ) : (
-        <div className="nx-empty">
-          {rows.length === 0
-            ? empty
-            : `No rows match the current search or filters.`}
-        </div>
+        <EmptyState
+          title={emptyTitle ?? (rows.length === 0 ? "Nothing here yet" : "No matching rows")}
+          text={rows.length === 0 ? empty : "Adjust the search or filters to see more."}
+          action={rows.length === 0 ? emptyAction : undefined}
+        />
       )}
     </section>
   );

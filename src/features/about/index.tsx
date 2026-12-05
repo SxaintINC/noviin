@@ -189,7 +189,7 @@ export function AboutFeature() {
             style={{
               background: GREEN,
               border: "none",
-              borderRadius: 999,
+              borderRadius: "var(--radius-control)",
               padding: "10px 20px",
               fontFamily: "inherit",
               fontSize: 14,
@@ -343,7 +343,7 @@ export function AboutFeature() {
             width: "calc(100% - 12vw)",
             margin: "0 auto",
             height: "clamp(360px, 52vw, 620px)",
-            borderRadius: 22,
+            borderRadius: "var(--radius-card)",
             overflow: "hidden",
             boxShadow: "0 30px 80px rgba(30,35,20,0.12)",
           }}
@@ -396,7 +396,7 @@ export function AboutFeature() {
             gap: 1,
             background: LINE,
             border: `1px solid ${LINE}`,
-            borderRadius: 18,
+            borderRadius: "var(--radius-card)",
             overflow: "hidden",
           }}
         >
@@ -452,7 +452,7 @@ export function AboutFeature() {
             background: "#F2F2EF",
             color: INK,
             border: "none",
-            borderRadius: 999,
+            borderRadius: "var(--radius-control)",
             padding: "15px 30px",
             fontFamily: "inherit",
             fontSize: 16,

@@ -34,7 +34,7 @@ export function PrefRow({
                 background: "rgba(0,0,0,0.05)",
                 color: "rgba(0,0,0,0.55)",
                 padding: "2px 8px",
-                borderRadius: 999,
+                borderRadius: 10,
                 marginLeft: 8,
                 letterSpacing: 0.5,
               }}

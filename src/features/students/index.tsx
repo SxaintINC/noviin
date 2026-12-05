@@ -4,9 +4,12 @@
 // also returns the credentials the office hands over.
 
 import { useMemo, useState } from "react";
-import { Plus, UserPlus } from "@phosphor-icons/react";
+import { CheckCircle, ChalkboardTeacher, Key, Plus, UserPlus, Users } from "@phosphor-icons/react";
 
 import { C, SelectField, StatusPill, TextField } from "@/components/kit";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { useToast } from "@/components/ui/Toast";
 import { ConsoleShell } from "@/components/console/ConsoleShell";
 import { DataTable } from "@/components/console/DataTable";
 import { KeyBadge } from "@/components/console/KeyBadge";
@@ -32,6 +35,16 @@ import { loadOnboarding } from "@/lib/onboarding-store";
 import { buildPortalData } from "@/lib/portal-data";
 import { currentUser } from "@/lib/session";
 import { useAsyncData } from "@/lib/use-academics";
+
+function initialsFor(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
 
 type Draft = {
   fullName: string;
@@ -89,6 +102,7 @@ export function StudentsFeature() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<Credentials | null>(null);
+  const toast = useToast();
 
   // Demo rows keep the screen readable before Supabase is connected, but the
   // Add button is disabled with an explanation so nobody thinks it saved.
@@ -142,8 +156,14 @@ export function StudentsFeature() {
       setCredentials(created);
       setDraft(null);
       workspace.reload();
+      toast.push({
+        title: `${created.login} added`,
+        message: "Their login details are shown above — share them with the student.",
+      });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      const message = cause instanceof Error ? cause.message : String(cause);
+      setError(message);
+      toast.push({ tone: "error", title: "Could not add the student", message });
     } finally {
       setBusy(false);
     }
@@ -155,8 +175,11 @@ export function StudentsFeature() {
     try {
       await resetPassword(userId, password);
       setCredentials({ login: name, email: "", password, userId });
+      toast.push({ title: "New password issued", message: `${name} can sign in with the new password above.` });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      const message = cause instanceof Error ? cause.message : String(cause);
+      setError(message);
+      toast.push({ tone: "error", title: "Could not reset the password", message });
     }
   };
 
@@ -211,14 +234,15 @@ export function StudentsFeature() {
       },
       filter: { class: student.className, status: student.status },
       group: key?.key,
+      avatar: initialsFor(student.fullName),
       cells: {
         name: (
           <div>
-            <div style={{ fontWeight: 600 }}>{student.fullName}</div>
-            <div style={{ fontSize: 11.5, color: C.faint }}>{student.email || "No email"}</div>
+            <div style={{ fontWeight: 500, color: "var(--text)" }}>{student.fullName}</div>
+            <div className="ui-table__secondary">{student.email || "No email on file"}</div>
           </div>
         ),
-        regNo: student.regNo,
+        regNo: <span className="nx-mono" style={{ color: "var(--text)" }}>{student.regNo}</span>,
         klass: student.className,
         performance:
           key && pct !== undefined ? (
@@ -251,14 +275,15 @@ export function StudentsFeature() {
       sort: { name: student.name, regNo: student.regNo, klass: student.klass, performance: student.avg, status: student.status },
       filter: { class: student.klass, status: student.status },
       group: key?.key,
+      avatar: initialsFor(student.name),
       cells: {
         name: (
           <div>
-            <div style={{ fontWeight: 600 }}>{student.name}</div>
-            <div style={{ fontSize: 11.5, color: C.faint }}>demo row — not saved</div>
+            <div style={{ fontWeight: 500, color: "var(--text)" }}>{student.name}</div>
+            <div className="ui-table__secondary">Demo row — not saved</div>
           </div>
         ),
-        regNo: student.regNo,
+        regNo: <span className="nx-mono" style={{ color: "var(--text)" }}>{student.regNo}</span>,
         klass: student.klass,
         performance: key ? <KeyBadge item={key} value={`${key.label} · ${student.avg}%`} /> : null,
         guardian: <span style={{ color: C.faint }}>—</span>,
@@ -283,30 +308,15 @@ export function StudentsFeature() {
               : "Connect Supabase to register real students with working logins."
         }
         actions={
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            icon={<Plus size={16} weight="bold" />}
             onClick={openAdd}
             disabled={!academicsReady || !data}
             title={academicsReady ? undefined : "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first"}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              border: "none",
-              background: C.ink,
-              color: C.paper,
-              borderRadius: 999,
-              padding: "10px 18px",
-              fontSize: 13,
-              fontWeight: 600,
-              fontFamily: "inherit",
-              cursor: academicsReady && data ? "pointer" : "not-allowed",
-              opacity: academicsReady && data ? 1 : 0.5,
-            }}
           >
-            <Plus size={14} />
             Add student
-          </button>
+          </Button>
         }
       />
 
@@ -355,13 +365,29 @@ export function StudentsFeature() {
       ) : null}
 
       <StatGrid>
-        <StatTile label="Enrolled" value={usingDemo ? demo.students.length : students.length} note="all classes" />
-        <StatTile label="Active" value={usingDemo ? demo.students.filter((s) => s.status === "active").length : active} note="attending this week" />
-        <StatTile label="Classes" value={usingDemo ? demo.classes.length : classes.length} note="in the timetable" />
+        <StatTile
+          label="Enrolled"
+          value={usingDemo ? demo.students.length : students.length}
+          note="all classes"
+          icon={<Users size={18} />}
+        />
+        <StatTile
+          label="Active"
+          value={usingDemo ? demo.students.filter((s) => s.status === "active").length : active}
+          note="attending this week"
+          icon={<CheckCircle size={18} />}
+        />
+        <StatTile
+          label="Classes"
+          value={usingDemo ? demo.classes.length : classes.length}
+          note="in the timetable"
+          icon={<ChalkboardTeacher size={18} />}
+        />
         <StatTile
           label="With login"
           value={usingDemo ? 0 : students.filter((student) => student.userId).length}
           note={usingDemo ? "connect Supabase" : "accounts created"}
+          icon={<Key size={18} />}
         />
       </StatGrid>
 
@@ -397,7 +423,13 @@ export function StudentsFeature() {
         ]}
         keys={{ label: "Performance", items: PERFORMANCE_KEYS }}
         exportName="noviin-students"
-        empty="No students yet — use Add student to register the first one."
+        empty="Register your first student — the office can also import a CSV export from another system."
+        emptyTitle="No students yet"
+        emptyAction={
+          <Button variant="primary" icon={<Plus size={16} weight="bold" />} onClick={openAdd} disabled={!academicsReady || !data}>
+            Add student
+          </Button>
+        }
         action={
           credentials ? (
             <button
@@ -410,7 +442,7 @@ export function StudentsFeature() {
                 border: `1px solid ${C.line}`,
                 background: C.card,
                 color: C.ink,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "7px 13px",
                 fontSize: 12,
                 fontWeight: 600,
@@ -424,6 +456,45 @@ export function StudentsFeature() {
           ) : undefined
         }
       />
+
+      {list.length <= 1 ? (
+        <Card title="Getting started" subtitle="A short path to a complete register">
+          <div className="ui-checklist" style={{ padding: "4px 20px 20px" }}>
+            {[
+              {
+                done: list.length > 0,
+                label: "Add your first student",
+                hint: "Every student gets a registration number that doubles as their login.",
+              },
+              {
+                done: students.some((student) => student.guardianName.trim() !== ""),
+                label: "Add guardians and phone numbers",
+                hint: "Guardian contacts power result notifications and fee reminders.",
+              },
+              {
+                done: students.some((student) => student.userId),
+                label: "Generate scratch cards for results",
+                hint: "Students need a PIN and PUK to open their result sheet.",
+              },
+            ].map((item) => (
+              <div className="ui-checklist__item" key={item.label}>
+                <span className={`ui-check${item.done ? " ui-check--done" : ""}`} aria-hidden>
+                  {item.done ? <CheckCircle size={13} weight="fill" /> : null}
+                </span>
+                <div>
+                  <div className="ui-checklist__label">{item.label}</div>
+                  <div className="ui-checklist__hint">{item.hint}</div>
+                </div>
+              </div>
+            ))}
+            <div style={{ paddingTop: 16 }}>
+              <ButtonLink variant="secondary" size="sm" to="/scratch-cards">
+                Open scratch cards
+              </ButtonLink>
+            </div>
+          </div>
+        </Card>
+      ) : null}
 
       {draft ? (
         <FormModal
