@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 512 512" role="img" aria-label="Noviin">
-  <rect width="512" height="512" rx="112" fill="#0B0B09" />
   <defs>
     <clipPath id="disc">
       <circle cx="469" cy="480" r="259" />
     </clipPath>
   </defs>
   <g transform="translate(-149.05 -158.55) scale(0.8636)">
-    <g clip-path="url(#disc)" fill="#F7F6F1" stroke="#F7F6F1" stroke-width="6" stroke-linejoin="round">
+    <g clip-path="url(#disc)" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round">
       <rect x="340" y="190" width="245" height="70" rx="14" />
       <rect x="200" y="295" width="275" height="26" rx="12" />
       <rect x="553" y="295" width="150" height="22" rx="11" />

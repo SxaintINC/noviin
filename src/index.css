@@ -1,1 +1,17 @@
 @import "tailwindcss";
+@source "../src/components/originkit";
+
+@media (hover: hover) and (pointer: fine) {
+  .r-capabilities-usercursor,
+  .r-capabilities-usercursor * {
+    cursor: none !important;
+  }
+}
+
+.r-capabilities-usercursor-label {
+  border: 1px solid rgba(255, 255, 255, 0.82);
+}
+
+@keyframes buttonSpin {
+  to { transform: rotate(360deg); }
+}

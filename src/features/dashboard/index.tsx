@@ -1,0 +1,849 @@
+// ── NOVIIN HOME ────────────────────────────────────────────────────────────────
+// Post-auth analytics dashboard, modeled on the logged-in admin console from
+// the reference: top bar with the session/term pill, a Billing Plan chip, a
+// "Hi … / Logged In As" block with LOG OUT, a sectioned sidebar that now
+// includes the Academic section (attendance, population, staff attendance),
+// and panels for academic performance (trend + optional trend line), grade
+// donut, subject ranking, attendance, fee collection, population, upcoming
+// exams and live activity. All numbers come from the seeded demo dataset
+// (utils/demo-data.ts), which derives from the school's setup data.
+
+// src/app/home/page.tsx renders HomeFeature from this feature; chart
+// primitives live in components/, the seeded dataset in utils/.
+
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  BookOpen,
+  CalendarBlank,
+  CalendarCheck,
+  CalendarDots,
+  ChartBar,
+  ChartPie,
+  CaretRight,
+  ClipboardText,
+  Clock,
+  DownloadSimple,
+  FileText,
+  GraduationCap,
+  Lightbulb,
+  Stack,
+  TrendUp,
+  Users,
+  UsersThree,
+  Wallet,
+} from "@phosphor-icons/react";
+
+import { ConsoleShell } from "@/components/console/ConsoleShell";
+import { AuthLoader, C, Checkbox, SERIF, Skeleton, StatusPill } from "@/components/kit";
+import { currentUser, ensureSession, firstName, greeting } from "@/lib/session";
+import { downloadCsv } from "@/lib/csv";
+import {
+  defaultOnboarding,
+  loadOnboarding,
+  markOnboardingDone,
+} from "@/lib/onboarding-store";
+import { resumeSession, supabase, supabaseReady } from "@/lib/supabase";
+import { buildSchoolData, type Seg } from "@/lib/school-data";
+import { Donut } from "@/features/dashboard/components/Donut";
+import { HBars } from "@/features/dashboard/components/HBars";
+import { MiniBars } from "@/features/dashboard/components/MiniBars";
+import { Sparkline } from "@/features/dashboard/components/Sparkline";
+import { TrendChart } from "@/features/dashboard/components/TrendChart";
+
+const FONT = "Inter, system-ui, -apple-system, sans-serif";
+
+
+// ── SMALL PIECES ──────────────────────────────────────────────────────────────
+
+// ── COUNT-UP ─────────────────────────────────────────────────────────────────
+// Numbers ease up from zero on mount — makes the stats feel alive without
+// being noisy. Respects the reduced-motion guard via its own check.
+
+function useCountUp(target: number, duration = 900) {
+  const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  // Start at the final value when the user prefers reduced motion.
+  const [v, setV] = useState(() => (reduced ? target : 0));
+  useEffect(() => {
+    if (reduced) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / duration);
+      setV(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration, reduced]);
+  return v;
+}
+
+// "96" → animates 0→96; "70%" → 0→70 + "%"; "1,284" → keeps the comma.
+function AnimatedValue({ text }: { text: string }) {
+  const m = text.match(/^([\d,]+(?:\.\d+)?)(.*)$/);
+  const target = m ? parseFloat(m[1].replace(/,/g, "")) : NaN;
+  const v = useCountUp(Number.isNaN(target) ? 0 : target);
+  if (!m || Number.isNaN(target)) return <>{text}</>;
+  const decimals = m[1].includes(".") ? m[1].split(".")[1].length : 0;
+  const shown = m[1].includes(",") ? Math.round(v).toLocaleString() : v.toFixed(decimals);
+  return <>{shown}{m[2]}</>;
+}
+
+function Delta({ v }: { v: number }) {
+  const up = v >= 0;
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 3,
+        fontSize: 12,
+        fontWeight: 600,
+        color: up ? C.green : C.red,
+        background: up ? C.greenDarkWash : C.redWash,
+        borderRadius: 999,
+        padding: "2px 8px",
+      }}
+    >
+      {up ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+      {up ? "+" : ""}
+      {v}%
+    </span>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  sub,
+  delta,
+  spark,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  delta: number;
+  spark: number[];
+  icon: typeof Users;
+}) {
+  return (
+    <div
+      className="nx-fade-up nx-lift"
+      style={{
+        background: C.card,
+        border: `1px solid ${C.lineSoft}`,
+        borderRadius: 18,
+        padding: "18px 20px 14px",
+        minWidth: 0,
+        boxShadow: "0 10px 28px rgba(30,35,20,0.04)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 10,
+            background: C.greenWash,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          <Icon size={15} color={C.greenDark} />
+        </span>
+        <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.7px", textTransform: "uppercase", color: C.muted }}>
+          {label}
+        </span>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 10, marginTop: 12 }}>
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              fontFamily: SERIF,
+              fontSize: 30,
+              fontWeight: 500,
+              letterSpacing: "-0.5px",
+              color: C.ink,
+              lineHeight: 1.05,
+              whiteSpace: "nowrap",
+            }}
+          >
+            <AnimatedValue text={value} />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 7 }}>
+            <Delta v={delta} />
+            <span style={{ fontSize: 11.5, color: C.faint, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sub}</span>
+          </div>
+        </div>
+        <Sparkline data={spark} />
+      </div>
+    </div>
+  );
+}
+
+function Panel({
+  title,
+  icon,
+  action,
+  children,
+  pad,
+}: {
+  title: string;
+  icon?: React.ReactNode;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  pad?: boolean;
+}) {
+  return (
+    <div
+      className="nx-fade-up nx-lift"
+      style={{
+        background: C.card,
+        border: `1px solid ${C.lineSoft}`,
+        borderRadius: 20,
+        padding: pad === false ? 0 : "22px 24px",
+        minWidth: 0,
+        boxShadow: "0 14px 34px rgba(30,35,20,0.04)",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 18, padding: pad === false ? "20px 22px 0" : undefined }}>
+        {icon}
+        <h3 style={{ fontFamily: SERIF, fontSize: 17.5, fontWeight: 500, letterSpacing: "-0.3px", margin: 0, color: C.ink }}>
+          {title}
+        </h3>
+        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>{action}</div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Segmented<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (k: T) => void }) {
+  return (
+    <div style={{ display: "inline-flex", background: C.blob, borderRadius: 999, padding: 3 }}>
+      {options.map((o) => (
+        <button
+          key={o.key}
+          onClick={() => onChange(o.key)}
+          style={{
+            border: "none",
+            cursor: "pointer",
+            fontFamily: "inherit",
+            fontSize: 12.5,
+            fontWeight: value === o.key ? 650 : 500,
+            color: value === o.key ? C.ink : C.muted,
+            background: value === o.key ? C.white : "transparent",
+            borderRadius: 999,
+            padding: "6px 14px",
+            boxShadow: value === o.key ? "0 2px 8px rgba(30,35,20,0.10)" : "none",
+            transition: "all 0.2s ease",
+          }}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Stacked attendance columns — present (green) / late (amber) / absent (red)
+// per weekday, like the attendance chart in the reference.
+function AttendanceChart({ week }: { week: { day: string; present: number; late: number; absent: number }[] }) {
+  const max = Math.max(...week.map((w) => w.present + w.late + w.absent)) || 1;
+  return (
+    <div>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 18, height: 150 }}>
+        {week.map((w) => {
+          const total = w.present + w.late + w.absent;
+          return (
+            <div key={w.day} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, height: "100%", justifyContent: "flex-end" }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: C.muted }}>
+                {Math.round((w.present / Math.max(1, total)) * 100)}%
+              </span>
+              <div
+                className="nx-bar-y"
+                style={{
+                  width: "100%",
+                  maxWidth: 42,
+                  height: `${(total / max) * 100}%`,
+                  display: "flex",
+                  flexDirection: "column",
+                  borderRadius: "8px 8px 3px 3px",
+                  overflow: "hidden",
+                }}
+              >
+                <div style={{ flex: Math.max(w.absent, 0.001), background: C.redWash, minHeight: 2 }} />
+                <div style={{ flex: Math.max(w.late, 0.001), background: C.amberWash, minHeight: 2 }} />
+                <div style={{ flex: w.present, background: C.green }} />
+              </div>
+              <span style={{ fontSize: 11, color: C.faint }}>{w.day}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", gap: 16, marginTop: 14, fontSize: 12, color: C.muted, flexWrap: "wrap" }}>
+        {[
+          { label: "Present", color: C.green },
+          { label: "Late", color: C.amber },
+          { label: "Absent", color: C.red },
+        ].map((l) => (
+          <span key={l.label} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 3, background: l.color }} />
+            {l.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Class-by-class headcount with a staff chip — the "Student Population" screen
+// from the reference, condensed into a dashboard panel.
+function PopulationRows({ population }: { population: { name: string; students: number; staff: number }[] }) {
+  const total = population.reduce((s, p) => s + p.students, 0) || 1;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+      {population.map((p) => (
+        <div key={p.name} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: C.ink, width: 64, flexShrink: 0 }}>{p.name}</span>
+          <div style={{ flex: 1, height: 9, borderRadius: 999, background: C.blob, overflow: "hidden" }}>
+            <div
+              className="nx-bar-x"
+              style={{
+                width: `${(p.students / total) * 100}%`,
+                height: "100%",
+                borderRadius: 999,
+                background: `linear-gradient(90deg, ${C.green}, ${C.greenBright})`,
+              }}
+            />
+          </div>
+          <b style={{ fontSize: 13, minWidth: 26, textAlign: "right" }}>{p.students}</b>
+          <StatusPill tone="violet">{p.staff} staff</StatusPill>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+
+// ── SKELETON ──────────────────────────────────────────────────────────────
+// The console's own surfaces as placeholders: sidebar, top bar, KPI cards and
+// the chart rows. Shown between the page loader and the real dashboard.
+
+function DashboardSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading dashboard"
+      style={{ minHeight: "100vh", background: C.paper, fontFamily: FONT, display: "flex" }}
+    >
+      {/* Sidebar */}
+      <div
+        className="dash-skel-side"
+        style={{
+          width: 244,
+          flexShrink: 0,
+          borderRight: `1px solid ${C.lineSoft}`,
+          padding: "24px 16px",
+          position: "sticky",
+          top: 0,
+          height: "100vh",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "0 4px 24px" }}>
+          <Skeleton width={38} height={38} radius={11} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Skeleton width="78%" height={12} radius={6} />
+            <Skeleton width="52%" height={9} radius={5} style={{ marginTop: 7 }} />
+          </div>
+        </div>
+        {[4, 3, 4, 2].map((rows, s) => (
+          <div key={s} style={{ marginBottom: 20 }}>
+            <Skeleton width={74} height={9} radius={5} style={{ margin: "0 12px 12px" }} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {Array.from({ length: rows }).map((_, i) => (
+                <Skeleton key={i} height={14} radius={7} style={{ margin: "0 12px" }} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Console */}
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+        <div
+          style={{
+            borderBottom: `1px solid ${C.lineSoft}`,
+            padding: "18px 26px",
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+          }}
+        >
+          <Skeleton height={38} radius={999} style={{ flex: 1, maxWidth: 380 }} />
+          <Skeleton width={36} height={36} radius={18} style={{ marginLeft: "auto" }} />
+          <Skeleton width={118} height={38} radius={999} />
+        </div>
+
+        <div className="dash-skel-main" style={{ padding: "26px 26px 60px" }}>
+          <Skeleton width={286} height={26} radius={8} />
+          <Skeleton width={368} height={12} radius={6} style={{ marginTop: 12 }} />
+
+          <div
+            className="dash-skel-stats"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(196px, 1fr))",
+              gap: 13,
+              margin: "24px 0 16px",
+            }}
+          >
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} height={110} radius={18} />
+            ))}
+          </div>
+
+          <div
+            className="dash-skel-row2"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)",
+              gap: 14,
+              marginBottom: 14,
+            }}
+          >
+            <Skeleton height={320} radius={20} />
+            <Skeleton height={320} radius={20} />
+          </div>
+
+          <div
+            className="dash-skel-row3"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr)",
+              gap: 14,
+            }}
+          >
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} height={252} radius={20} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @media (max-width: 1180px) {
+          .dash-skel-row2, .dash-skel-row3 { grid-template-columns: 1fr !important; }
+        }
+        @media (max-width: 900px) {
+          .dash-skel-side { display: none !important; }
+          .dash-skel-main { padding: 20px 16px 48px !important; }
+        }
+        @media (max-width: 560px) {
+          .dash-skel-stats { grid-template-columns: 1fr 1fr !important; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+// ── PAGE ──────────────────────────────────────────────────────────────────
+
+export function HomeFeature() {
+  const navigate = useNavigate();
+  const [seg, setSeg] = useState<Seg>("monthly");
+  const [showTrendLine, setShowTrendLine] = useState(false);
+  // Branded splash while the session + setup state resolve, then a skeleton
+  // of the console itself before the panels fill in.
+  const [checking, setChecking] = useState(true);
+  const [warmup, setWarmup] = useState(true);
+
+  // Demo fallback identity — the console always shows a logged-in admin, like
+  // the reference. Replace with a real auth guard when the API exists.
+  const user = ensureSession();
+  const d = useMemo(() => buildSchoolData(currentUser()?.email?.toLowerCase() ?? ""), []);
+
+  // The skeleton holds for a beat after the loader so the console never
+  // flickers in half-built.
+  useEffect(() => {
+    const t = window.setTimeout(() => setWarmup(false), 1700);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      // 1. Sync a Supabase session (OAuth redirect / remembered login) into the
+      //    app identity, then re-read who we are.
+      try {
+        await resumeSession();
+      } catch {
+        /* offline — the local identity is enough */
+      }
+      if (!alive) return;
+      const email = currentUser()?.email?.toLowerCase() ?? "";
+
+      // 2. Any real account that hasn't completed school setup is routed to
+      //    the wizard first — dashboard is for set-up schools only.
+      if (email) {
+        let needsSetup = !loadOnboarding(email)?.done;
+        if (supabaseReady) {
+          try {
+            // Guard against a hanging network: 2.5s budget, then fall back
+            // to the local answer.
+            const auth = await Promise.race([
+              supabase.auth.getUser(),
+              new Promise<null>((r) => window.setTimeout(() => r(null), 2500)),
+            ]);
+            if (!alive) return;
+            const uidFromAuth = auth?.data?.user?.id;
+            if (uidFromAuth) {
+              const prof = await Promise.race([
+                supabase.from("profiles").select("onboarding_done").eq("id", uidFromAuth).maybeSingle(),
+                new Promise<null>((r) => window.setTimeout(() => r(null), 2500)),
+              ]);
+              if (!alive) return;
+              if (prof?.data && typeof prof.data.onboarding_done === "boolean") {
+                needsSetup = !prof.data.onboarding_done;
+                if (!needsSetup && !loadOnboarding(email)?.done) {
+                  // Keep the local store in agreement with the server.
+                  markOnboardingDone(email, loadOnboarding(email) ?? defaultOnboarding());
+                }
+              }
+            }
+          } catch {
+            /* local state decides */
+          }
+        }
+        if (!alive) return;
+        if (needsSetup) {
+          navigate("/setup", { replace: true });
+          return;
+        }
+      }
+      setChecking(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [navigate]);
+
+  const school = user.school?.trim() || "Your school";
+  const trend = d.buildTrend(seg);
+
+  // Resolve guard first: the same loader the auth pages use, then the console
+  // skeleton while the dashboard settles (and while redirecting to onboarding).
+  if (checking) return <AuthLoader />;
+  if (warmup) return <DashboardSkeleton />;
+
+  const now = new Date();
+  const today = `Today, ${now.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][now.getMonth()]}`;
+
+  const spark = (seed: number) => trend.map((p, i) => 40 + ((i * (seed + 3)) % 9) + (p.score - 60) / 2);
+
+  return (
+    <ConsoleShell>
+        <main className="home-main" style={{ padding: 0, minWidth: 0 }}>
+          {/* Heading + actions */}
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
+            <div>
+              <h1 style={{ fontFamily: SERIF, fontSize: "clamp(25px, 3vw, 32px)", fontWeight: 500, letterSpacing: "-0.6px", margin: 0 }}>
+                {greeting()}, {firstName()}.
+              </h1>
+              <p style={{ fontSize: 14, color: C.muted, margin: "7px 0 0" }}>
+                Here's how {school} is doing this {d.currentTerm.toLowerCase()} — {d.session} session.
+              </p>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+              <button
+                onClick={() =>
+                  downloadCsv(
+                    `noviin-overview-${d.session.replace("/", "-")}`,
+                    ["Metric", "Value"],
+                    [
+                      ["Session", d.session],
+                      ["Term", d.currentTerm],
+                      ["Students", d.stats.students.value],
+                      ["Average score", `${d.stats.avgScore.value}%`],
+                      ["Attendance rate", `${d.attendanceRate}%`],
+                      ["Fee collection", `${d.stats.feeRate.value}%`],
+                      ["Staff", d.staffCount],
+                    ],
+                  )
+                }
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 7,
+                  background: C.card,
+                  border: `1px solid ${C.lineSoft}`,
+                  borderRadius: 999,
+                  padding: "10px 16px",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: C.ink,
+                  fontFamily: "inherit",
+                  cursor: "pointer",
+                }}
+              >
+                <DownloadSimple size={14} />
+                Export CSV
+              </button>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13, color: C.muted, fontWeight: 500 }}>
+                <CalendarBlank size={14} />
+                {today}
+              </span>
+            </div>
+          </div>
+
+          {/* Stat cards — staff added, per the reference's people screens */}
+          <div className="home-stats nx-fade-up" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(196px, 1fr))", gap: 13, marginBottom: 16, animationDelay: "80ms" }}>
+            <StatCard label="Students" value={String(d.stats.students.value)} sub="vs last term" delta={d.stats.students.delta} spark={spark(1)} icon={Users} />
+            <StatCard label="Avg score" value={`${d.stats.avgScore.value}%`} sub="vs last term" delta={d.stats.avgScore.delta} spark={spark(2)} icon={TrendUp} />
+            <StatCard label="Submissions" value={d.stats.submissions.value.toLocaleString()} sub="this term" delta={d.stats.submissions.delta} spark={spark(3)} icon={Stack} />
+            <StatCard label="Staff" value={String(d.staffCount)} sub="on duty this week" delta={3} spark={spark(5)} icon={GraduationCap} />
+            <StatCard label="Fee collection" value={`${d.stats.feeRate.value}%`} sub={`₦${(d.collected / 1_000_000).toFixed(1)}m of ₦${(d.expected / 1_000_000).toFixed(1)}m`} delta={d.stats.feeRate.delta} spark={spark(4)} icon={Wallet} />
+          </div>
+
+          {/* Trend + ranking */}
+          <div className="home-row2 nx-fade-up" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)", gap: 14, marginBottom: 14, animationDelay: "160ms" }}>
+            <Panel
+              title="School academic performance"
+              icon={<ChartBar size={16} color={C.greenDark} />}
+              action={<Segmented value={seg} onChange={setSeg} options={[{ key: "daily" as Seg, label: "Daily" }, { key: "weekly" as Seg, label: "Weekly" }, { key: "monthly" as Seg, label: "Monthly" }]} />}
+            >
+              <div style={{ textAlign: "center", marginBottom: 10 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 600 }}>{school} — academic performance</div>
+                <div style={{ fontSize: 12, color: C.faint, marginTop: 2 }}>{d.session} session</div>
+              </div>
+              <TrendChart points={trend} showTrendLine={showTrendLine} />
+              {/* Show trend line — reference checkbox */}
+              <div style={{ marginTop: 12 }}>
+                <Checkbox checked={showTrendLine} onChange={setShowTrendLine}>
+                  SHOW TREND LINE
+                </Checkbox>
+              </div>
+            </Panel>
+
+            <Panel title="Subject ranking" icon={<ClipboardText size={16} color={C.greenDark} />}>
+              <HBars rows={d.subjectAvg} />
+            </Panel>
+          </div>
+
+          {/* Attendance + donut + fees */}
+          <div className="home-row3 nx-fade-up" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr)", gap: 14, marginBottom: 14, animationDelay: "240ms" }}>
+            <Panel title="Attendance this week" icon={<CalendarCheck size={16} color={C.greenDark} />}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 14 }}>
+                <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 500, letterSpacing: "-0.4px" }}>{d.attendanceRate}%</span>
+                <span style={{ fontSize: 12.5, color: C.faint }}>average across {d.stats.students.value} students</span>
+              </div>
+              <AttendanceChart week={d.attendanceWeek} />
+            </Panel>
+
+            <Panel title="Grade distribution" icon={<ChartPie size={16} color={C.greenDark} />}>
+              <Donut
+                data={d.gradeDist.map((g) => ({ label: g.grade, value: g.count, remark: g.remark }))}
+                centerLabel={`${d.stats.avgScore.value}%`}
+                centerSub="avg score"
+              />
+            </Panel>
+
+            <Panel title="Fee collection" icon={<Wallet size={16} color={C.greenDark} />} action={<span style={{ fontSize: 12, color: C.faint }}>last 6 months</span>}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 14 }}>
+                <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 500, letterSpacing: "-0.4px" }}>
+                  ₦{(d.collected / 1_000_000).toFixed(1)}m
+                </span>
+                <span style={{ fontSize: 12.5, color: C.faint }}>of ₦{(d.expected / 1_000_000).toFixed(1)}m expected</span>
+              </div>
+              <MiniBars data={d.feeMonths} />
+              <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 14, fontSize: 12.5, color: C.muted }}>
+                <span style={{ width: 7, height: 7, borderRadius: "50%", background: C.amber }} />
+                {Math.round((1 - d.collected / d.expected) * 100)}% outstanding — most from SS 1 arrears
+              </div>
+            </Panel>
+          </div>
+
+          {/* Exams + insight */}
+          <div className="home-row4 nx-fade-up" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)", gap: 14, marginBottom: 14, animationDelay: "320ms" }}>
+            <Panel
+              title="Upcoming exams"
+              icon={<CalendarDots size={16} color={C.greenDark} />}
+              pad={false}
+              action={
+                <button
+                  onClick={() => navigate("/exams")}
+                  style={{ border: "none", background: "transparent", color: C.greenDark, fontSize: 13, fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 3, fontFamily: "inherit", marginRight: 18 }}
+                >
+                  View all <CaretRight size={14} weight="bold" />
+                </button>
+              }
+            >
+              <div className="home-table" style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ textAlign: "left" }}>
+                      {["Exam", "Class", "Date", "Time", "Students"].map((h) => (
+                        <th
+                          key={h}
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            letterSpacing: "1px",
+                            textTransform: "uppercase",
+                            color: C.faint,
+                            padding: "12px 22px",
+                            borderBottom: `1px solid ${C.lineSoft}`,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.upcoming.map((e, i) => (
+                      <tr key={i} style={{ borderBottom: `1px solid ${C.lineSoft}` }}>
+                        <td style={{ padding: "13px 22px", fontWeight: 600, whiteSpace: "nowrap" }}>
+                          {e.title}
+                        </td>
+                        <td style={{ padding: "13px 22px", color: C.muted, whiteSpace: "nowrap" }}>{e.klass}</td>
+                        <td style={{ padding: "13px 22px", color: C.muted, whiteSpace: "nowrap" }}>
+                          {e.day}, {e.mon} · 16
+                        </td>
+                        <td style={{ padding: "13px 22px", color: C.muted, whiteSpace: "nowrap" }}>
+                          {e.time} · {e.duration}
+                        </td>
+                        <td style={{ padding: "13px 22px" }}>
+                          <StatusPill tone={i % 3 === 0 ? "green" : i % 3 === 1 ? "violet" : "amber"}>{e.students} students</StatusPill>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+
+            <Panel title="This term at a glance" icon={<Lightbulb size={16} color={C.amber} weight="fill" />}>
+              <div
+                style={{
+                  background: C.amberWash,
+                  borderRadius: 14,
+                  padding: "16px 16px",
+                  fontSize: 13.5,
+                  lineHeight: 1.6,
+                  color: "#6B5314",
+                  fontWeight: 500,
+                  marginBottom: 14,
+                }}
+              >
+                {d.insight}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                {d.classAvgs.slice(0, 3).map((c) => (
+                  <div key={c.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+                    <span style={{ color: C.muted, flex: 1 }}>{c.name}</span>
+                    <div style={{ width: 84, height: 6, borderRadius: 999, background: C.blob, overflow: "hidden" }}>
+                      <div style={{ width: `${c.avg}%`, height: "100%", background: C.green, borderRadius: 999 }} />
+                    </div>
+                    <b style={{ minWidth: 32, textAlign: "right" }}>{c.avg}%</b>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          </div>
+
+          {/* Population + activity */}
+          <div className="home-row5 nx-fade-up" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.9fr)", gap: 14, animationDelay: "400ms" }}>
+            <Panel
+              title="Student population"
+              icon={<UsersThree size={16} color={C.greenDark} />}
+              action={<span style={{ fontSize: 12, color: C.faint }}>{d.staffCount} staff</span>}
+            >
+              <PopulationRows population={d.population} />
+            </Panel>
+
+            <Panel title="Recent activity" icon={<Clock size={16} color={C.greenDark} />}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                {d.activity.map((a, i) => {
+                  const tone = a.kind === "payment" ? "amber" : a.kind === "grade" ? "green" : a.kind === "exam" ? "violet" : "green";
+                  const icons = { exam: FileText, grade: TrendUp, payment: Wallet, student: Users, question: BookOpen };
+                  const Icon = icons[a.kind];
+                  return (
+                    <div key={i} style={{ display: "flex", gap: 11, padding: "9px 2px", alignItems: "flex-start" }}>
+                      <span
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: "50%",
+                          background: tone === "amber" ? C.amberWash : tone === "violet" ? C.violetWash : C.greenWash,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Icon size={13} color={tone === "amber" ? C.amber : tone === "violet" ? C.violet : C.greenDark} />
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, color: C.ink, lineHeight: 1.45 }}>{a.text}</div>
+                        <div style={{ fontSize: 11.5, color: C.faint, marginTop: 2 }}>{a.when}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <button
+                onClick={() => navigate("/setup")}
+                style={{
+                  marginTop: "auto",
+                  alignSelf: "flex-start",
+                  border: "none",
+                  background: "transparent",
+                  color: C.greenDark,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 3,
+                  fontFamily: "inherit",
+                  padding: "10px 0 0",
+                }}
+              >
+                Edit school setup <CaretRight size={14} weight="bold" />
+              </button>
+            </Panel>
+          </div>
+        </main>
+
+      <style>{`
+        @media (max-width: 1180px) {
+          .home-row2, .home-row4, .home-row5 { grid-template-columns: 1fr !important; }
+          .home-row3 { grid-template-columns: 1fr 1fr !important; }
+        }
+        @media (max-width: 900px) {
+          .home-row3 { grid-template-columns: 1fr !important; }
+          .home-main { padding: 0 !important; }
+        }
+        @media (max-width: 560px) {
+          .home-stats { grid-template-columns: 1fr 1fr !important; }
+        }
+      `}</style>
+    </ConsoleShell>
+  );
+}
+
+
+// ── FEATURE BARREL ────────────────────────────────────────────────────────────
+// Re-exported for the src/app router; also lets sibling features reuse the
+// seeded dataset without reaching into lib/ internals.
