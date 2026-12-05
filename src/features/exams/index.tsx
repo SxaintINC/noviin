@@ -94,7 +94,7 @@ export function ExamsFeature() {
                 border: `1px dashed ${C.line}`,
                 background: "transparent",
                 color: C.greenDark,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "6px 12px",
                 fontSize: 12,
                 fontWeight: 600,
@@ -113,7 +113,7 @@ export function ExamsFeature() {
               border: `1px solid ${C.line}`,
               background: C.card,
               color: C.ink,
-              borderRadius: 999,
+              borderRadius: "var(--radius-control)",
               padding: "6px 12px",
               fontSize: 12,
               fontWeight: 600,
@@ -148,21 +148,7 @@ export function ExamsFeature() {
             }}
             disabled={!academicsReady || !data}
             title={academicsReady ? undefined : "Add Supabase credentials first"}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              border: "none",
-              background: C.ink,
-              color: C.paper,
-              borderRadius: 999,
-              padding: "10px 18px",
-              fontSize: 13,
-              fontWeight: 600,
-              fontFamily: "inherit",
-              cursor: academicsReady && data ? "pointer" : "not-allowed",
-              opacity: academicsReady && data ? 1 : 0.5,
-            }}
+            className="ui-btn ui-btn--primary"
           >
             <Plus size={14} />
             New quiz

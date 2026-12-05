@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { ChalkboardTeacher, FloppyDisk, Plus, Upload } from "@phosphor-icons/react";
 
 import { QuizComposer } from "@/components/academics/QuizComposer";
-import { C, SelectField, SERIF, StatusPill } from "@/components/kit";
+import { C, PrimaryButton, SelectField, SERIF, StatusPill } from "@/components/kit";
 import { BarChart } from "@/components/portal/BarChart";
 import { ColumnChart } from "@/components/portal/ColumnChart";
 import { Panel } from "@/components/portal/Panel";
@@ -50,7 +50,7 @@ const TEACHER_NAV = [
 const scoreInputStyle: React.CSSProperties = {
   width: 58,
   border: `1px solid ${C.line}`,
-  borderRadius: 9,
+  borderRadius: "var(--radius-control)",
   background: C.white,
   padding: "7px 8px",
   fontSize: 13,
@@ -307,7 +307,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                 style={{
                   background: C.card,
                   border: `1px solid ${C.lineSoft}`,
-                  borderRadius: 18,
+                  borderRadius: "var(--radius-card)",
                   boxShadow: "0 12px 30px rgba(30,35,20,0.04)",
                   padding: "18px 20px",
                   display: "flex",
@@ -389,7 +389,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                         style={{
                           width: 30,
                           height: 30,
-                          borderRadius: 10,
+                          borderRadius: "var(--radius-control)",
                           background: C.greenWash,
                           color: C.greenDark,
                           display: "flex",
@@ -511,20 +511,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button
                 type="button"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 7,
-                  border: "none",
-                  background: C.ink,
-                  color: C.paper,
-                  borderRadius: 999,
-                  padding: "9px 15px",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  fontFamily: "inherit",
-                  cursor: "pointer",
-                }}
+                className="ui-btn ui-btn--primary ui-btn--sm"
                 onClick={saveDraft}
               >
                 <FloppyDisk size={14} />
@@ -540,7 +527,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                   border: `1px solid ${C.line}`,
                   background: C.white,
                   color: C.ink,
-                  borderRadius: 999,
+                  borderRadius: "var(--radius-control)",
                   padding: "9px 15px",
                   fontSize: 12.5,
                   fontWeight: 600,
@@ -682,7 +669,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                   border: `1px solid ${C.line}`,
                   background: C.white,
                   color: C.ink,
-                  borderRadius: 999,
+                  borderRadius: "var(--radius-control)",
                   padding: "9px 16px",
                   fontSize: 12.5,
                   fontWeight: 600,
@@ -699,7 +686,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
           }
         >
           <div style={{ display: "grid", gap: 10, maxWidth: 700 }}>
-            <div style={{ border: `1px solid ${C.lineSoft}`, borderRadius: 12, padding: 12, background: C.card }}>
+            <div style={{ border: `1px solid ${C.lineSoft}`, borderRadius: "var(--radius-control)", padding: 12, background: C.card }}>
               <div style={{ fontSize: 12.5, fontWeight: 600, color: C.muted, marginBottom: 6 }}>
                 Paste CSV rows (one per line). No header required.
               </div>
@@ -710,7 +697,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                 style={{
                   width: "100%",
                   border: `1px solid ${C.line}`,
-                  borderRadius: 10,
+                  borderRadius: "var(--radius-control)",
                   background: C.white,
                   padding: "10px 12px",
                   fontSize: 13,
@@ -752,7 +739,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                 border: `1px solid ${C.line}`,
                 background: C.white,
                 color: C.muted,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "8px 14px",
                 fontSize: 12.5,
                 fontWeight: 600,
@@ -823,21 +810,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                   setComposing(true);
                 }}
                 disabled={!academicsReady || !teaching.data}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 7,
-                  border: "none",
-                  background: C.ink,
-                  color: C.paper,
-                  borderRadius: 999,
-                  padding: "8px 14px",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  fontFamily: "inherit",
-                  cursor: academicsReady && teaching.data ? "pointer" : "not-allowed",
-                  opacity: academicsReady && teaching.data ? 1 : 0.5,
-                }}
+                className="ui-btn ui-btn--primary ui-btn--sm"
               >
                 <Plus size={13} />
                 New quiz
@@ -892,7 +865,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                             border: `1px dashed ${C.line}`,
                             background: "transparent",
                             color: C.greenDark,
-                            borderRadius: 999,
+                            borderRadius: "var(--radius-control)",
                             padding: "6px 12px",
                             fontSize: 11.5,
                             fontWeight: 600,
@@ -911,7 +884,7 @@ export function TeacherFeature({ section = "dashboard" }: { section?: TeacherSec
                           border: `1px solid ${C.line}`,
                           background: C.card,
                           color: C.ink,
-                          borderRadius: 999,
+                          borderRadius: "var(--radius-control)",
                           padding: "6px 12px",
                           fontSize: 11.5,
                           fontWeight: 600,

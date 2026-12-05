@@ -38,7 +38,7 @@ export function LanguageSwitcher() {
         style={{
           background: "transparent",
           border: "1px solid rgba(0,0,0,0.18)",
-          borderRadius: 999,
+          borderRadius: 10,
           padding: "8px 14px",
           color: "#0A0A0A",
           fontSize: 14,

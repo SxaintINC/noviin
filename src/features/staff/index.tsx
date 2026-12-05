@@ -67,7 +67,7 @@ function chips(
               border: `1px solid ${active ? C.green : C.line}`,
               background: active ? C.greenWash : C.white,
               color: active ? C.greenDark : C.muted,
-              borderRadius: 999,
+              borderRadius: "var(--radius-control)",
               padding: "6px 12px",
               fontSize: 12,
               fontWeight: active ? 650 : 500,
@@ -165,7 +165,7 @@ export function StaffFeature() {
         subjects: draft.subjects,
         classes: draft.classes,
         password: draft.password,
-        photoUrl: draft.photoUrl,
+        photoUrl: draft.photoUrl ?? undefined,
       });
       setCredentials(created);
       setDraft(null);
@@ -277,21 +277,7 @@ export function StaffFeature() {
             onClick={openInvite}
             disabled={!academicsReady || !data}
             title={academicsReady ? undefined : "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first"}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              border: "none",
-              background: C.ink,
-              color: C.paper,
-              borderRadius: 999,
-              padding: "10px 18px",
-              fontSize: 13,
-              fontWeight: 600,
-              fontFamily: "inherit",
-              cursor: academicsReady && data ? "pointer" : "not-allowed",
-              opacity: academicsReady && data ? 1 : 0.5,
-            }}
+            className="ui-btn ui-btn--primary"
           >
             <Plus size={14} />
             Invite teacher
@@ -498,7 +484,7 @@ export function StaffFeature() {
                 <img
                   src={draft.photoUrl}
                   alt="Preview"
-                  style={{ width: 34, height: 34, borderRadius: 9, objectFit: "cover" }}
+                  style={{ width: 34, height: 34, borderRadius: "var(--radius-control)", objectFit: "cover" }}
                 />
               ) : (
                 <span style={{ color: C.muted }}>Choose photo (optional)</span>

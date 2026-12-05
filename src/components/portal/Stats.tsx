@@ -23,7 +23,7 @@ export function Stats({
           style={{
             background: C.card,
             border: `1px solid ${C.lineSoft}`,
-            borderRadius: 16,
+            borderRadius: "var(--radius-card)",
             padding: "16px 18px",
             boxShadow: "0 8px 22px rgba(30,35,20,0.04)",
             minWidth: 0,

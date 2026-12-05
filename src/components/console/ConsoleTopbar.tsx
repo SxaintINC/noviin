@@ -1,22 +1,22 @@
 import { Link, useLocation } from "react-router-dom";
-import { CalendarBlank, List, SidebarSimple } from "@phosphor-icons/react";
+import { Calendar, Menu, PanelLeft } from "lucide-react";
 
-import { APP_NAME, SERIF } from "@/components/kit";
+import { APP_NAME } from "@/components/kit";
 import { ensureSession } from "@/lib/session";
 import { navItemFor } from "./console-nav";
 
-// Sticky console header: drawer button on phones, rail toggle on desktop, the
-// current screen's name, the term pill, and a shortcut to account settings.
+// Sticky console header: drawer button on phones, the sidebar toggle on
+// desktop, the current screen's name, the term pill and the signed-in account.
 export function ConsoleTopbar({
-  collapsed,
   term,
+  expanded,
   onOpenMobile,
-  onToggleCollapse,
+  onToggleSidebar,
 }: {
-  collapsed: boolean;
   term: string;
+  expanded: boolean;
   onOpenMobile: () => void;
-  onToggleCollapse: () => void;
+  onToggleSidebar: () => void;
 }) {
   const { pathname } = useLocation();
   const user = ensureSession();
@@ -37,29 +37,27 @@ export function ConsoleTopbar({
         onClick={onOpenMobile}
         aria-label="Open menu"
       >
-        <List size={18} />
+        <Menu size={18} strokeWidth={1.75} />
       </button>
 
-      {collapsed && (
-        <button
-          type="button"
-          className="nx-iconbtn nx-topbar-collapse"
-          onClick={onToggleCollapse}
-          aria-label="Expand sidebar"
-          title="Expand sidebar"
-        >
-          <SidebarSimple size={17} />
-        </button>
-      )}
+      <button
+        type="button"
+        className="nx-iconbtn nx-topbar-toggle"
+        onClick={onToggleSidebar}
+        aria-label={expanded ? "Collapse navigation" : "Expand navigation"}
+        title={expanded ? "Collapse navigation" : "Expand navigation"}
+      >
+        <PanelLeft size={17} strokeWidth={1.75} />
+      </button>
 
       <div className="nx-topbar-title">
-        <strong style={{ fontFamily: SERIF }}>{current?.label ?? APP_NAME}</strong>
+        <strong>{current?.label ?? APP_NAME}</strong>
         <span>{user.school?.trim() || "Admin console"}</span>
       </div>
 
       <div className="nx-topbar-right">
         <span className="nx-term">
-          <CalendarBlank size={13} />
+          <Calendar size={13} strokeWidth={1.75} />
           {term}
         </span>
         <Link to="/settings" className="nx-account" title="Account and school settings">

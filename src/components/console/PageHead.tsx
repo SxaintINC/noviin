@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
-import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
+import { PageHeader, type Crumb } from "@/components/ui/PageHeader";
 
-// Screen title + one-line description, with optional actions on the right and
-// an optional breadcrumb trail above the title.
+// Screen header used by every console page. Delegates to the shared
+// PageHeader (breadcrumb · serif title · subtitle · primary action).
 export function PageHead({
   title,
   description,
@@ -15,14 +15,5 @@ export function PageHead({
   actions?: ReactNode;
   trail?: Crumb[];
 }) {
-  return (
-    <div className="nx-pagehead">
-      <div>
-        {trail?.length ? <Breadcrumbs items={trail} /> : null}
-        <h1>{title}</h1>
-        {description ? <p>{description}</p> : null}
-      </div>
-      {actions ? <div className="nx-pagehead-actions">{actions}</div> : null}
-    </div>
-  );
+  return <PageHeader trail={trail} title={title} description={description} actions={actions} />;
 }

@@ -51,7 +51,7 @@ export function CredentialsCard({
       style={{
         background: C.greenWash,
         border: `1px solid rgba(90, 122, 63, 0.28)`,
-        borderRadius: 16,
+        borderRadius: "var(--radius-card)",
         padding: "16px 18px",
       }}
     >
@@ -69,7 +69,7 @@ export function CredentialsCard({
             border: `1px solid ${C.line}`,
             background: C.card,
             color: C.ink,
-            borderRadius: 999,
+            borderRadius: "var(--radius-control)",
             padding: "6px 12px",
             fontSize: 12,
             fontWeight: 600,

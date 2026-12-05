@@ -289,7 +289,7 @@ export function SetupFeature() {
             style={{
               background: C.card,
               border: `1px solid ${C.lineSoft}`,
-              borderRadius: 18,
+              borderRadius: "var(--radius-card)",
               padding: "30px 28px",
               boxShadow: "0 20px 50px rgba(30,35,20,0.06)",
               display: "flex",
@@ -337,7 +337,7 @@ export function SetupFeature() {
             alignItems: "center",
             gap: 10,
             background: C.amberWash,
-            borderRadius: 12,
+            borderRadius: "var(--radius-control)",
             padding: "10px 14px",
             fontSize: 13,
             color: C.amber,
@@ -391,7 +391,7 @@ export function SetupFeature() {
             flexShrink: 0,
             background: C.card,
             border: `1px solid ${C.lineSoft}`,
-            borderRadius: 16,
+            borderRadius: "var(--radius-card)",
             padding: "16px 0 14px",
             boxShadow: "0 12px 30px rgba(30,35,20,0.05)",
             position: "sticky",
@@ -464,14 +464,14 @@ export function SetupFeature() {
             <div style={{ fontSize: 11.5, color: C.faint, marginBottom: 6, fontWeight: 600 }}>
               {stepsDone} of {STEP_LABELS.length} steps complete
             </div>
-            <div style={{ height: 5, borderRadius: 999, background: C.lineSoft, overflow: "hidden" }}>
+            <div style={{ height: 5, borderRadius: "var(--radius-control)", background: C.lineSoft, overflow: "hidden" }}>
               <div
                 className="nx-progress-fill"
                 style={{
                   height: "100%",
                   width: `${pct}%`,
                   background: `linear-gradient(90deg, ${C.green}, ${C.greenDark})`,
-                  borderRadius: 999,
+                  borderRadius: "var(--radius-control)",
                 }}
               />
             </div>
@@ -489,7 +489,7 @@ export function SetupFeature() {
                 gap: 6,
                 background: "transparent",
                 border: `1px solid ${C.line}`,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "6px 12px",
                 fontSize: 12,
                 fontWeight: 600,
@@ -514,7 +514,7 @@ export function SetupFeature() {
             width: "100%",
             background: C.card,
             border: `1px solid ${C.lineSoft}`,
-            borderRadius: 16,
+            borderRadius: "var(--radius-card)",
             padding: "22px 24px 20px",
             boxShadow: "0 12px 30px rgba(30,35,20,0.05)",
             minHeight: 380,
@@ -533,7 +533,7 @@ export function SetupFeature() {
                 gap: 6,
                 background: C.red,
                 border: "none",
-                borderRadius: 7,
+                borderRadius: "var(--radius-control)",
                 padding: "9px 14px",
                 color: "#fff",
                 fontSize: 13,
@@ -599,7 +599,7 @@ export function SetupFeature() {
                   gap: 8,
                   background: C.lineSoft,
                   border: "none",
-                  borderRadius: 999,
+                  borderRadius: "var(--radius-control)",
                   padding: "12px 22px",
                   color: C.faint,
                   fontSize: 14,
@@ -625,7 +625,7 @@ export function SetupFeature() {
 
 function StatBox({ value, label }: { value: string; label: string }) {
   return (
-    <div style={{ background: C.paper, borderRadius: 12, padding: "12px 10px" }}>
+    <div style={{ background: C.paper, borderRadius: "var(--radius-control)", padding: "12px 10px" }}>
       <div style={{ fontSize: 20, fontWeight: 700, color: C.green }}>{value}</div>
       <div style={{ fontSize: 12, color: C.muted, fontWeight: 500 }}>{label}</div>
     </div>
@@ -709,7 +709,7 @@ function AdminShell({
               gap: 8,
               background: C.paper,
               border: `1px solid ${C.lineSoft}`,
-              borderRadius: 999,
+              borderRadius: "var(--radius-control)",
               padding: "6px 14px",
               fontSize: 12.5,
               fontWeight: 600,
@@ -735,7 +735,7 @@ function AdminShell({
                 gap: 6,
                 background: C.white,
                 border: `1px solid ${C.lineSoft}`,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "6px 14px",
                 fontSize: 12.5,
               }}
@@ -861,7 +861,7 @@ function LogoutButton({ onClick }: { onClick: () => void }) {
       style={{
         background: C.white,
         border: `1px solid ${C.line}`,
-        borderRadius: 8,
+        borderRadius: "var(--radius-control)",
         padding: "8px 14px",
         fontSize: 12,
         fontWeight: 700,
@@ -954,7 +954,7 @@ function Cell({
         width: width ?? "100%",
         boxSizing: "border-box",
         border: `1px solid ${invalid ? C.red : C.line}`,
-        borderRadius: 9,
+        borderRadius: "var(--radius-control)",
         background: C.white,
         padding: "9px 10px",
         fontSize: 13.5,
@@ -978,7 +978,7 @@ function RowActions({ onRemove }: { onRemove: () => void }) {
           style={{
             width: 30,
             height: 30,
-            borderRadius: 8,
+            borderRadius: "var(--radius-control)",
             border: `1px solid ${C.line}`,
             background: C.white,
             color: C.red,
@@ -1039,7 +1039,7 @@ function StepSession({
             width: "100%",
             boxSizing: "border-box",
             border: `1px solid ${sessionOk ? C.line : C.red}`,
-            borderRadius: 9,
+            borderRadius: "var(--radius-control)",
             background: C.white,
             padding: "10px 12px",
             fontSize: 14,
@@ -1076,7 +1076,7 @@ function StepSession({
                   style={{
                     background: t.current ? C.greenWash : "transparent",
                     border: `1px solid ${t.current ? C.greenWash : C.line}`,
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-control)",
                     padding: "5px 12px",
                     fontSize: 12,
                     fontWeight: 600,
@@ -1222,20 +1222,7 @@ function AddRowButton({ label, onClick }: { label: string; onClick: () => void }
     <button
       type="button"
       onClick={onClick}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 7,
-        background: C.ink,
-        border: "none",
-        borderRadius: 7,
-        padding: "9px 16px",
-        color: "#FCFCFA",
-        fontSize: 13,
-        fontWeight: 600,
-        fontFamily: "inherit",
-        cursor: "pointer",
-      }}
+      className="ui-btn ui-btn--primary ui-btn--sm"
     >
       <Plus size={13} weight="bold" />
       {label}

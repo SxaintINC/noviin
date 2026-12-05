@@ -224,23 +224,7 @@ export function ForgotPasswordFeature() {
               </div>
 
               <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-                <Link
-                  to="/login"
-                  style={{
-                    background: C.ink,
-                    border: `1px solid ${C.ink}`,
-                    borderRadius: 999,
-                    padding: "14px 26px",
-                    color: C.paper,
-                    fontSize: 14,
-                    fontWeight: 700,
-                    letterSpacing: "0.4px",
-                    textTransform: "uppercase",
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                  }}
-                >
+                <Link to="/login" className="ui-btn ui-btn--secondary">
                   Back to sign in
                 </Link>
                 <PrimaryButton

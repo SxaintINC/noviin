@@ -40,7 +40,7 @@ const emptyQuestion = (): DraftQuestion => ({
 const input: React.CSSProperties = {
   width: "100%",
   border: `1px solid ${C.line}`,
-  borderRadius: 11,
+  borderRadius: "var(--radius-control)",
   background: C.white,
   padding: "10px 12px",
   fontSize: 13.5,
@@ -290,7 +290,7 @@ export function QuizComposer({
                       display: "block",
                       maxWidth: "100%",
                       maxHeight: 220,
-                      borderRadius: 10,
+                      borderRadius: "var(--radius-control)",
                       border: `1px solid ${C.lineSoft}`,
                       marginBottom: 10,
                     }}
@@ -312,7 +312,7 @@ export function QuizComposer({
                             fontSize: 13,
                             border: `1px solid ${correct ? C.green : C.lineSoft}`,
                             background: correct ? C.greenWash : "transparent",
-                            borderRadius: 9,
+                            borderRadius: "var(--radius-control)",
                             padding: "6px 9px",
                           }}
                         >
@@ -337,7 +337,7 @@ export function QuizComposer({
                 border: `1px solid ${C.line}`,
                 background: C.white,
                 color: C.ink,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "9px 16px",
                 fontSize: 12.5,
                 fontWeight: 600,
@@ -355,7 +355,7 @@ export function QuizComposer({
                 border: `1px dashed ${C.line}`,
                 background: "transparent",
                 color: C.greenDark,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "9px 16px",
                 fontSize: 12.5,
                 fontWeight: 600,
@@ -441,7 +441,7 @@ export function QuizComposer({
                 border: `1px solid ${C.line}`,
                 background: C.white,
                 color: C.ink,
-                borderRadius: 999,
+                borderRadius: "var(--radius-control)",
                 padding: "7px 13px",
                 fontSize: 12,
                 fontWeight: 600,
@@ -486,17 +486,7 @@ export function QuizComposer({
                 <button
                   type="button"
                   onClick={() => importQuestions(importText)}
-                  style={{
-                    border: "none",
-                    background: C.ink,
-                    color: C.paper,
-                    borderRadius: 999,
-                    padding: "8px 15px",
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    fontFamily: "inherit",
-                    cursor: "pointer",
-                  }}
+                  className="ui-btn ui-btn--primary ui-btn--sm"
                 >
                   Add these questions
                 </button>
@@ -506,7 +496,7 @@ export function QuizComposer({
                     alignItems: "center",
                     gap: 6,
                     border: `1px dashed ${C.line}`,
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-control)",
                     padding: "7px 13px",
                     fontSize: 12.5,
                     fontWeight: 600,
@@ -569,7 +559,7 @@ export function QuizComposer({
                         border: `1px solid ${C.line}`,
                         background: C.card,
                         color: C.muted,
-                        borderRadius: 10,
+                        borderRadius: "var(--radius-control)",
                         width: 32,
                         height: 32,
                         display: "flex",
@@ -597,7 +587,7 @@ export function QuizComposer({
                           gap: 7,
                           border: `1px solid ${correct ? C.green : C.line}`,
                           background: correct ? C.greenWash : C.card,
-                          borderRadius: 10,
+                          borderRadius: "var(--radius-control)",
                           padding: "6px 8px",
                         }}
                       >
@@ -644,7 +634,7 @@ export function QuizComposer({
                           width: 54,
                           height: 42,
                           objectFit: "cover",
-                          borderRadius: 8,
+                          borderRadius: "var(--radius-control)",
                           border: `1px solid ${C.lineSoft}`,
                         }}
                       />
@@ -676,7 +666,7 @@ export function QuizComposer({
                         alignItems: "center",
                         gap: 6,
                         border: `1px dashed ${C.line}`,
-                        borderRadius: 999,
+                        borderRadius: "var(--radius-control)",
                         padding: "6px 12px",
                         fontSize: 11.5,
                         fontWeight: 600,
@@ -713,7 +703,7 @@ export function QuizComposer({
               border: `1px dashed ${C.line}`,
               background: "transparent",
               color: C.greenDark,
-              borderRadius: 999,
+              borderRadius: "var(--radius-control)",
               padding: "9px 15px",
               fontSize: 12.5,
               fontWeight: 600,
